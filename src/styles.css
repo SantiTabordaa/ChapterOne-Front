@@ -1951,3 +1951,59 @@ button {
 
 
 
+
+/* ---- ClubDetalle: membresía y solicitudes ---- */
+.club-actions-panel {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.club-actions-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.club-membership-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.club-membership-badge.status-admin {
+  background: rgba(139, 63, 31, 0.14);
+  color: var(--accent-dark);
+  border: 1px solid rgba(139, 63, 31, 0.28);
+}
+
+.club-membership-badge.status-aceptado {
+  background: rgba(46, 107, 64, 0.14);
+  color: #235331;
+  border: 1px solid rgba(46, 107, 64, 0.28);
+}
+
+.club-membership-badge.status-pendiente {
+  background: rgba(199, 105, 60, 0.14);
+  color: var(--accent-dark);
+  border: 1px solid rgba(199, 105, 60, 0.3);
+}
+
+.club-membership-badge.status-rechazado {
+  background: rgba(139, 63, 31, 0.12);
+  color: var(--accent-dark);
+  border: 1px solid rgba(139, 63, 31, 0.25);
+}
+
+.club-membership-error-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}

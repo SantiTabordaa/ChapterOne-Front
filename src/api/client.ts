@@ -1,4 +1,4 @@
-const BACKEND_BASE = "http://localhost:8080";
+const BACKEND_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 const API_BASE = `${BACKEND_BASE}/api`;
 
 function isTokenExpired(token: string): boolean {
@@ -79,60 +79,116 @@ function buildHeaders(extraHeaders?: Record<string, string>): Record<string, str
   return headers;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function safeFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error(
+      "No se pudo conectar con el servidor. Verificá tu conexión e intentá nuevamente.",
+    );
+  }
+}
+
+async function parseApiError(
+  response: Response,
+  fallback: string,
+): Promise<ApiError> {
+  try {
+    const data = (await response.json()) as {
+      message?: unknown;
+      error?: unknown;
+    };
+    if (typeof data?.message === "string" && data.message.trim() !== "") {
+      return new ApiError(data.message, response.status);
+    }
+    if (typeof data?.error === "string" && data.error.trim() !== "") {
+      return new ApiError(data.error, response.status);
+    }
+  } catch {
+    // El cuerpo no es JSON válido; se usa el mensaje de respaldo
+  }
+  if (response.status === 401) {
+    return new ApiError(
+      "Tu sesión expiró. Iniciá sesión nuevamente.",
+      response.status,
+    );
+  }
+  return new ApiError(fallback, response.status);
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await safeFetch(`${API_BASE}${path}`, {
     headers: buildHeaders(),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al pedir ${path}`);
+    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
   }
   return (await response.json()) as T;
 }
 
 export async function apiGetOptional<T>(path: string): Promise<T | null> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await safeFetch(`${API_BASE}${path}`, {
     headers: buildHeaders(),
   });
   if (response.status === 204 || response.status === 404) {
     return null;
   }
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al pedir ${path}`);
+    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
   }
   return (await response.json()) as T;
 }
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await safeFetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: buildHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al enviar ${path}`);
+    throw await parseApiError(response, `HTTP ${response.status} al enviar ${path}`);
   }
   return (await response.json()) as T;
 }
 
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await safeFetch(`${API_BASE}${path}`, {
     method: "PUT",
     headers: buildHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al actualizar ${path}`);
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al actualizar ${path}`,
+    );
   }
   return (await response.json()) as T;
 }
 
 export async function apiDelete(path: string): Promise<void> {
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await safeFetch(`${API_BASE}${path}`, {
     method: "DELETE",
     headers: buildHeaders(),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al eliminar ${path}`);
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al eliminar ${path}`,
+    );
   }
 }
 
