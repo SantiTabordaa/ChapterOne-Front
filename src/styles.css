@@ -351,10 +351,58 @@ button {
 
 .catalog-header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(100, 70, 40, 0.14);
+}
+
+.catalog-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.catalog-eyebrow {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+}
+
+.catalog-title {
+  margin: 0;
+  font-size: clamp(28px, 3.2vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.catalog-title-sm {
+  font-size: clamp(22px, 2.4vw, 28px);
+}
+
+.catalog-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+.catalog-count-pill {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--accent-dark);
+  background: rgba(199, 105, 60, 0.1);
+  border: 1px solid rgba(199, 105, 60, 0.25);
+  border-radius: 999px;
+  padding: 6px 14px;
+  white-space: nowrap;
 }
 
 .tab-list {
@@ -452,6 +500,12 @@ button {
   gap: 24px;
 }
 
+.genero-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
 .genero-card {
   background: linear-gradient(145deg, #fffaf2, #fdf0e0);
   border-radius: 20px;
@@ -465,7 +519,7 @@ button {
   padding: 40px 24px;
   min-height: 200px;
   transition: transform 0.2s, box-shadow 0.2s;
-  cursor: default;
+  cursor: pointer;
 }
 
 .genero-card:hover {
@@ -993,6 +1047,38 @@ button {
 
 .filter-input::placeholder {
   color: var(--muted);
+}
+
+.filter-input-grow {
+  flex: 1 1 240px;
+  max-width: 380px;
+}
+
+.filter-clear-btn {
+  padding: 10px 16px;
+  border: 1px solid rgba(139, 63, 31, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-dark);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.filter-clear-btn:hover {
+  background: rgba(199, 105, 60, 0.12);
+}
+
+.catalog-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 16px;
+  background: rgba(255, 250, 242, 0.75);
+  border: 1px solid rgba(100, 70, 40, 0.12);
 }
 
 /* Readlist / Mi Lista de Lectura */
