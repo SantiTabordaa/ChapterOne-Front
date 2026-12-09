@@ -251,9 +251,7 @@ export default function ClubDetalle() {
       club.admin.idUsuario === currentUserId,
   );
 
-  const puedeGestionarSolicitudes = Boolean(
-    isLoggedIn && (esAdminDelClub || isAdminGlobal),
-  );
+  const puedeGestionarSolicitudes = esAdminDelClub;
 
   useEffect(() => {
     if (!club || !isLoggedIn || esAdminDelClub) return;
