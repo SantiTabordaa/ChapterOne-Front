@@ -36,7 +36,6 @@ import {
 import type { ClubDetalleDTO, MiembroClub } from "../entities/club";
 import type { Resena } from "../entities/resena";
 import type { SolicitudClub } from "../entities/solicitud";
-import { useClubMiembros } from "../hooks/useClubMiembros";
 
 type EstadoNormalizado = "pendiente" | "aceptado" | "rechazado";
 
@@ -98,6 +97,9 @@ export default function ClubDetalle() {
   const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
   const [mensajeSolicitud, setMensajeSolicitud] = useState<string | null>(null);
   const [errorSolicitud, setErrorSolicitud] = useState<string | null>(null);
+  const [cantidadPendientes, setCantidadPendientes] = useState<number | null>(
+    null,
+  );
 
   const [resenas, setResenas] = useState<Resena[]>([]);
   const [cargandoResenas, setCargandoResenas] = useState(false);
@@ -172,6 +174,15 @@ export default function ClubDetalle() {
     }
   }, []);
 
+  const cargarCantidadPendientes = useCallback(async (idClub: number) => {
+    try {
+      const pendientes = await fetchSolicitudesPendientesPorClub(idClub);
+      setCantidadPendientes(pendientes.length);
+    } catch {
+      setCantidadPendientes(null);
+    }
+  }, []);
+
   const recargarClub = useCallback(async (idClub: number) => {
     const actualizado = await fetchClubById(idClub);
     setClub(actualizado);
@@ -241,13 +252,8 @@ export default function ClubDetalle() {
   );
 
   const puedeGestionarSolicitudes = Boolean(
-    isLoggedIn && (esAdminDelClub || isGlobalAdmin),
+    isLoggedIn && (esAdminDelClub || isAdminGlobal),
   );
-
-  useEffect(() => {
-    if (!club) return;
-    void cargarMiembros(club.idClub);
-  }, [club, cargarMiembros]);
 
   useEffect(() => {
     if (!club || !isLoggedIn || esAdminDelClub) return;
@@ -762,6 +768,17 @@ export default function ClubDetalle() {
               )}
 
               <div className="club-secondary-actions">
+                {puedeGestionarSolicitudes && (
+                  <Link
+                    to={`/clubes/${club.idClub}/solicitudes`}
+                    className="ghost"
+                  >
+                    Gestionar solicitudes
+                    {cantidadPendientes != null && cantidadPendientes > 0
+                      ? ` (${cantidadPendientes})`
+                      : ""}
+                  </Link>
+                )}
                 <button
                   type="button"
                   className="ghost"

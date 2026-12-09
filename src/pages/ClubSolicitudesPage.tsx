@@ -10,7 +10,7 @@ import {
 import { ClubMiembrosSection } from "../components/ClubMiembrosSection";
 import { ClubPersonaInfo } from "../components/ClubPersonaInfo";
 import { ConfirmModal } from "../components/ReportModal";
-import type { Club } from "../entities/club";
+import type { ClubDetalleDTO } from "../entities/club";
 import type { SolicitudPendienteClub } from "../entities/solicitud";
 import { useClubMiembros } from "../hooks/useClubMiembros";
 import {
@@ -41,7 +41,7 @@ export default function ClubSolicitudesPage() {
   const [estadoAcceso, setEstadoAcceso] = useState<EstadoAcceso>("loading");
   const [errorAcceso, setErrorAcceso] = useState<string | null>(null);
 
-  const [club, setClub] = useState<Club | null>(null);
+  const [club, setClub] = useState<ClubDetalleDTO | null>(null);
   const [solicitudes, setSolicitudes] = useState<SolicitudPendienteClub[]>([]);
   const [cargandoSolicitudes, setCargandoSolicitudes] = useState(false);
   const [errorSolicitudes, setErrorSolicitudes] = useState<string | null>(null);
@@ -363,7 +363,7 @@ export default function ClubSolicitudesPage() {
     );
   }
 
-  const esPrivado = Boolean(club.privado);
+  const esPrivado = Boolean(club.esPrivado);
   const modalNombre = accionPendiente
     ? formatearNombreUsuario(accionPendiente.solicitud)
     : "";
@@ -379,7 +379,7 @@ export default function ClubSolicitudesPage() {
           <span className="club-privacy-tag">
             {esPrivado ? "🔒 Club privado" : "🌐 Club público"}
           </span>
-          {club.genero && <span>Género: {club.genero.nombreGen}</span>}
+          {club.genero && <span>Género: {club.genero}</span>}
         </div>
       </div>
 

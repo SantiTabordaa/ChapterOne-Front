@@ -25,6 +25,7 @@ import {
   isCurrentUserAdmin,
 } from "../api/client";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
+import LibroFormModal from "../components/LibroFormModal";
 import { ResenaCard, type OrdenResenas } from "../components/ResenaCard";
 
 const ETIQUETAS_ESTADO: Record<EstadoLectura, string> = {

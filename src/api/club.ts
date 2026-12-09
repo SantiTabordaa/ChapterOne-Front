@@ -1,5 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "./client";
-import type { Club, ClubDetalleDTO, PosteoClubResumen } from "../entities/club";
+import type { Club, ClubDetalleDTO, MiembroClub, PosteoClubResumen } from "../entities/club";
 import type { Resena } from "../entities/resena";
 
 export interface ClubListado {
