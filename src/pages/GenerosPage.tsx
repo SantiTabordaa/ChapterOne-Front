@@ -19,6 +19,8 @@ const genreIcons: Record<string, string> = {
   ensayo: "📜",
   infantil: "🧒",
   juvenil: "🌟",
+  clasicos: "🖋️",
+  "no ficcion": "🧭",
 };
 
 const genreColors: Record<string, string> = {
@@ -37,15 +39,25 @@ const genreColors: Record<string, string> = {
   ensayo: "rgba(180, 180, 170, 0.07)",
   infantil: "rgba(140, 220, 200, 0.07)",
   juvenil: "rgba(240, 200, 80, 0.07)",
+  clasicos: "rgba(190, 155, 115, 0.08)",
+  "no ficcion": "rgba(110, 165, 165, 0.08)",
 };
 
+function normalizeGenreKey(nombre: string): string {
+  return nombre
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function getGenreIcon(nombre: string): string {
-  const key = nombre.toLowerCase().trim();
+  const key = normalizeGenreKey(nombre);
   return genreIcons[key] || "📚";
 }
 
 function getGenreColor(nombre: string): string {
-  const key = nombre.toLowerCase().trim();
+  const key = normalizeGenreKey(nombre);
   return genreColors[key] || "rgba(200, 180, 160, 0.07)";
 }
 
