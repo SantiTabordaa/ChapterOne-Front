@@ -16,7 +16,11 @@ import {
   getCurrentUserId,
   isCurrentUserAdmin,
 } from "../api/client";
-import { ConfirmModal, ReportModal } from "../components/ReportModal";
+import {
+  AlertModal,
+  ConfirmModal,
+  ReportModal,
+} from "../components/ReportModal";
 import type { Libro } from "../entities/libro";
 import type { AutorListado } from "../entities/autorListado";
 import type { Resena } from "../entities/resena";
@@ -57,6 +61,10 @@ export default function HomePage() {
   );
   const [resenaADenunciar, setResenaADenunciar] = useState<Resena | null>(null);
   const [resenaAEliminar, setResenaAEliminar] = useState<Resena | null>(null);
+  const [alertaHome, setAlertaHome] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -144,11 +152,13 @@ export default function HomePage() {
       const librosActualizados = await fetchLibros();
       setLibros(librosActualizados);
     } catch (err) {
-      alert(
-        err instanceof Error
-          ? err.message
-          : "No se pudo eliminar la reseña.",
-      );
+      setAlertaHome({
+        title: "No se pudo eliminar la reseña",
+        message:
+          err instanceof Error
+            ? err.message
+            : "No se pudo eliminar la reseña.",
+      });
       setResenaAEliminar(null);
     } finally {
       setEliminandoResenaId(null);
@@ -174,11 +184,13 @@ export default function HomePage() {
       );
       setResenaADenunciar(null);
     } catch (err) {
-      alert(
-        err instanceof Error
-          ? err.message
-          : "No se pudo denunciar la reseña.",
-      );
+      setAlertaHome({
+        title: "No se pudo denunciar la reseña",
+        message:
+          err instanceof Error
+            ? err.message
+            : "No se pudo denunciar la reseña.",
+      });
       setResenaADenunciar(null);
     } finally {
       setEliminandoResenaId(null);
@@ -195,11 +207,13 @@ export default function HomePage() {
         ),
       );
     } catch (err) {
-      alert(
-        err instanceof Error
-          ? err.message
-          : "No se pudo quitar la denuncia.",
-      );
+      setAlertaHome({
+        title: "No se pudo quitar la denuncia",
+        message:
+          err instanceof Error
+            ? err.message
+            : "No se pudo quitar la denuncia.",
+      });
     } finally {
       setEliminandoResenaId(null);
     }
@@ -718,6 +732,13 @@ export default function HomePage() {
         loading={eliminandoResenaId != null}
         onClose={() => setResenaAEliminar(null)}
         onConfirm={confirmarEliminarResenaHome}
+      />
+
+      <AlertModal
+        isOpen={alertaHome != null}
+        title={alertaHome?.title}
+        message={alertaHome?.message ?? ""}
+        onClose={() => setAlertaHome(null)}
       />
     </div>
   );

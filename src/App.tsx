@@ -5,9 +5,11 @@ import AutoresPage from "./pages/AutoresPage";
 import LibroDetalle from "./pages/LibroDetalle";
 import AutorDetalle from "./pages/AutorDetalle";
 import GenerosPage from "./pages/GenerosPage";
+import SagasPage from "./pages/SagasPage";
 import LibrosPage from "./pages/LibrosPage";
 import ClubesPage from "./pages/ClubesPage";
 import ClubDetalle from "./pages/ClubDetalle";
+import ClubSolicitudesPage from "./pages/ClubSolicitudesPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import PasswordRecoveryPage from "./pages/PasswordRecoveryPage";
@@ -94,8 +96,10 @@ function App() {
         <Route path="/autores/:id" element={<AutorDetalle />} />
         <Route path="/libros/:id" element={<LibroDetalle />} />
         <Route path="/generos" element={<GenerosPage />} />
+        <Route path="/sagas" element={<SagasPage />} />
         <Route path="/clubes" element={<ClubesPage />} />
         <Route path="/clubes/:id" element={<ClubDetalle />} />
+        <Route path="/clubes/:id/solicitudes" element={<ClubSolicitudesPage />} />
         <Route path="/mi-lista" element={<ReadlistPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

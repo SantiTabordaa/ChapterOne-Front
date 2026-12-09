@@ -164,11 +164,47 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+export async function apiPostFormData<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: buildHeaders(),
+    body: formData,
+  });
+  if (!response.ok) {
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al subir archivo en ${path}`,
+    );
+  }
+  return (await response.json()) as T;
+}
+
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "PUT",
     headers: buildHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al actualizar ${path}`,
+    );
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
+  const hasBody = body !== undefined;
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "PATCH",
+    headers: buildHeaders(
+      hasBody ? { "Content-Type": "application/json" } : undefined,
+    ),
+    body: hasBody ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
     throw await parseApiError(

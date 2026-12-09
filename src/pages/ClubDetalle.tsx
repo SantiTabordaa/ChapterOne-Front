@@ -24,6 +24,7 @@ import {
 import {
   crearSolicitudClub,
   fetchMiSolicitudPorClub,
+  fetchSolicitudesPendientesPorClub,
 } from "../api/solicitud";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
 import { TrashIcon, UserAvatar } from "../components/UiIcons";
@@ -35,6 +36,7 @@ import {
 import type { ClubDetalleDTO, MiembroClub } from "../entities/club";
 import type { Resena } from "../entities/resena";
 import type { SolicitudClub } from "../entities/solicitud";
+import { useClubMiembros } from "../hooks/useClubMiembros";
 
 type EstadoNormalizado = "pendiente" | "aceptado" | "rechazado";
 
@@ -238,6 +240,15 @@ export default function ClubDetalle() {
       club.admin.idUsuario === currentUserId,
   );
 
+  const puedeGestionarSolicitudes = Boolean(
+    isLoggedIn && (esAdminDelClub || isGlobalAdmin),
+  );
+
+  useEffect(() => {
+    if (!club) return;
+    void cargarMiembros(club.idClub);
+  }, [club, cargarMiembros]);
+
   useEffect(() => {
     if (!club || !isLoggedIn || esAdminDelClub) return;
     void cargarMiSolicitud(club.idClub);
@@ -423,6 +434,14 @@ export default function ClubDetalle() {
     }
   };
 
+  useEffect(() => {
+    if (!club || !puedeGestionarSolicitudes) {
+      setCantidadPendientes(null);
+      return;
+    }
+    void cargarCantidadPendientes(club.idClub);
+  }, [club, puedeGestionarSolicitudes, cargarCantidadPendientes]);
+
   const handleSolicitarIngreso = async () => {
     if (!club) return;
     setEnviandoSolicitud(true);
@@ -440,6 +459,9 @@ export default function ClubDetalle() {
         setMensajeSolicitud(
           "Tu solicitud de ingreso fue enviada y está pendiente de aprobación.",
         );
+        if (puedeGestionarSolicitudes) {
+          void cargarCantidadPendientes(club.idClub);
+        }
       }
     } catch (err) {
       setErrorSolicitud(

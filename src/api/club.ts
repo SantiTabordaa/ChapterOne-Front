@@ -51,3 +51,7 @@ export async function eliminarMiembroClub(
 export async function fetchClubesListado(): Promise<ClubListado[]> {
   return apiGet<ClubListado[]>(`/clubes/listado`);
 }
+
+export async function fetchMiembrosClub(id: number): Promise<MiembroClub[]> {
+  return apiGet<MiembroClub[]>(`/clubes/${id}/miembros`);
+}
