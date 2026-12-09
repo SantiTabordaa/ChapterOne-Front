@@ -25,40 +25,13 @@ import {
   isCurrentUserAdmin,
 } from "../api/client";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
-
-type OrdenResenas = "recientes" | "mayor" | "menor";
+import { ResenaCard, type OrdenResenas } from "../components/ResenaCard";
 
 const ETIQUETAS_ESTADO: Record<EstadoLectura, string> = {
   "quiero leer": "Quiero leer",
   leyendo: "Leyendo",
   leido: "Leído",
 };
-
-function formatearFechaResena(fechaStr?: string | null): string {
-  if (!fechaStr) return "";
-  const partes = fechaStr.split("-");
-  if (partes.length === 3) {
-    const fecha = new Date(
-      Number(partes[0]),
-      Number(partes[1]) - 1,
-      Number(partes[2]),
-    );
-    if (!isNaN(fecha.getTime())) {
-      return fecha.toLocaleDateString("es-AR", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
-    }
-  }
-  return fechaStr;
-}
-
-function renderEstrellas(puntaje: number): string {
-  const llenas = Math.round(puntaje);
-  return "★".repeat(Math.max(0, Math.min(5, llenas))) +
-    "☆".repeat(Math.max(0, 5 - Math.min(5, llenas)));
-}
 
 function obtenerFechaHoyISO(): string {
   const hoy = new Date();
@@ -733,130 +706,21 @@ export default function LibroDetalle() {
                       resena.idUsuario === currentUserId) ||
                     (lecturaActual != null &&
                       resena.idLectura === lecturaActual.idLectura);
-                  const nombreMostrar =
-                    resena.nombreUsuario || resena.apellidoUsuario
-                      ? `${resena.nombreUsuario ?? ""} ${resena.apellidoUsuario ?? ""}`.trim()
-                      : resena.username || "Lector de ChapterOne";
-                  const inicial = nombreMostrar.slice(0, 1).toUpperCase();
 
                   return (
-                    <article
+                    <ResenaCard
                       key={resena.idResena}
-                      className={`review-card ${esMia ? "review-card-own" : ""} ${isAdmin && resena.denunciada ? "review-card-reported" : ""}`}
-                    >
-                      <div className="review-card-header">
-                        <div className="review-author">
-                          <div className="review-avatar">
-                            {resena.urlFotoPerfil ? (
-                              <img
-                                src={assetUrl(resena.urlFotoPerfil) ?? resena.urlFotoPerfil}
-                                alt={nombreMostrar}
-                              />
-                            ) : (
-                              <span>{inicial}</span>
-                            )}
-                          </div>
-                          <div>
-                            <div className="review-author-name">
-                              <strong>{nombreMostrar}</strong>
-                              {resena.username && (
-                                <span className="review-username">
-                                  @{resena.username}
-                                </span>
-                              )}
-                              {esMia && (
-                                <span className="review-own-badge">
-                                  Tu reseña
-                                </span>
-                              )}
-                              {resena.denunciada && (
-                                <span className="review-reported-badge">
-                                  Denunciada
-                                </span>
-                              )}
-                            </div>
-                            {resena.fechaResena && (
-                              <span className="review-date">
-                                {formatearFechaResena(resena.fechaResena)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="review-rating-badge">
-                          <span className="review-stars">
-                            {renderEstrellas(resena.puntaje)}
-                          </span>
-                          <span className="review-score">
-                            {resena.puntaje.toFixed(1)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {resena.contenido && resena.contenido.trim() !== "" && (
-                        <p className="review-content">{resena.contenido}</p>
-                      )}
-
-                      {isAdmin &&
-                        resena.denunciada &&
-                        resena.motivoDenuncia && (
-                          <p className="review-report-reason">
-                            <strong>Motivo de denuncia:</strong>{" "}
-                            {resena.motivoDenuncia}
-                          </p>
-                        )}
-
-                      {isLoggedIn && editandoResenaId !== resena.idResena && (
-                        <div className="review-card-actions">
-                          {(esMia || isAdmin) && (
-                            <>
-                              <button
-                                type="button"
-                                className="review-action-btn"
-                                onClick={() => handleIniciarEdicion(resena)}
-                                disabled={enviandoResena}
-                              >
-                                {esMia ? "Editar reseña" : "Editar (Admin)"}
-                              </button>
-                              <button
-                                type="button"
-                                className="review-action-btn danger"
-                                onClick={() =>
-                                  handleEliminarResena(resena.idResena, esMia)
-                                }
-                                disabled={enviandoResena}
-                              >
-                                {esMia ? "Eliminar" : "Eliminar (Admin)"}
-                              </button>
-                            </>
-                          )}
-
-                          {isAdmin && resena.denunciada && (
-                            <button
-                              type="button"
-                              className="review-action-btn"
-                              onClick={() =>
-                                handleDesestimarDenuncia(resena.idResena)
-                              }
-                              disabled={enviandoResena}
-                            >
-                              Quitar denuncia
-                            </button>
-                          )}
-
-                          {!esMia && !resena.denunciada && (
-                            <button
-                              type="button"
-                              className="review-action-btn report"
-                              onClick={() => handleDenunciarResena(resena)}
-                              disabled={enviandoResena}
-                            >
-                              Denunciar
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </article>
+                      resena={resena}
+                      esMia={esMia}
+                      esAdminGlobal={isAdmin}
+                      isLoggedIn={isLoggedIn}
+                      deshabilitarAcciones={enviandoResena}
+                      ocultarAcciones={editandoResenaId === resena.idResena}
+                      onEditar={handleIniciarEdicion}
+                      onEliminar={handleEliminarResena}
+                      onDesestimarDenuncia={handleDesestimarDenuncia}
+                      onDenunciar={handleDenunciarResena}
+                    />
                   );
                 })}
               </div>
