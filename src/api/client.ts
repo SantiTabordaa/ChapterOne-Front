@@ -1,16 +1,203 @@
-const BACKEND_BASE = "http://localhost:8080";
+const BACKEND_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 const API_BASE = `${BACKEND_BASE}/api`;
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(window.atob(base64));
+    if (typeof payload.exp === "number") {
+      return payload.exp * 1000 <= Date.now();
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function getAuthToken(): string | null {
+  const token =
+    localStorage.getItem("token") || sessionStorage.getItem("token");
+  if (!token) return null;
+  if (isTokenExpired(token)) {
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+    return null;
+  }
+  return token;
+}
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(window.atob(base64));
+  } catch {
+    return null;
+  }
+}
+
+export function getCurrentUserId(): number | null {
+  const token = getAuthToken();
+  if (!token) return null;
+  const payload = decodeJwtPayload(token);
+  if (payload && typeof payload.uid === "number") {
+    return payload.uid;
+  }
+  const storedUid =
+    localStorage.getItem("uid") || sessionStorage.getItem("uid");
+  if (storedUid) {
+    const parsed = Number(storedUid);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+export function isCurrentUserAdmin(): boolean {
+  const token = getAuthToken();
+  if (!token) return false;
+  const payload = decodeJwtPayload(token);
+  const rawRol =
+    (typeof payload?.rol === "string" ? payload.rol : null) ||
+    localStorage.getItem("rol") ||
+    sessionStorage.getItem("rol") ||
+    "";
+  const normalized = rawRol.trim().toLowerCase();
+  return normalized === "admin" || normalized === "role_admin";
+}
+
+function buildHeaders(extraHeaders?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = {
+    ...extraHeaders,
+  };
+  const token = getAuthToken();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+async function safeFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error(
+      "No se pudo conectar con el servidor. Verificá tu conexión e intentá nuevamente.",
+    );
+  }
+}
+
+async function parseApiError(
+  response: Response,
+  fallback: string,
+): Promise<ApiError> {
+  try {
+    const data = (await response.json()) as {
+      message?: unknown;
+      error?: unknown;
+    };
+    if (typeof data?.message === "string" && data.message.trim() !== "") {
+      return new ApiError(data.message, response.status);
+    }
+    if (typeof data?.error === "string" && data.error.trim() !== "") {
+      return new ApiError(data.error, response.status);
+    }
+  } catch {
+    // El cuerpo no es JSON válido; se usa el mensaje de respaldo
+  }
+  if (response.status === 401) {
+    return new ApiError(
+      "Tu sesión expiró. Iniciá sesión nuevamente.",
+      response.status,
+    );
+  }
+  return new ApiError(fallback, response.status);
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`);
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    headers: buildHeaders(),
+  });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} al pedir ${path}`);
+    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
   }
   return (await response.json()) as T;
 }
 
+export async function apiGetOptional<T>(path: string): Promise<T | null> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    headers: buildHeaders(),
+  });
+  if (response.status === 204 || response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: buildHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseApiError(response, `HTTP ${response.status} al enviar ${path}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "PUT",
+    headers: buildHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al actualizar ${path}`,
+    );
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiDelete(path: string): Promise<void> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "DELETE",
+    headers: buildHeaders(),
+  });
+  if (!response.ok) {
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al eliminar ${path}`,
+    );
+  }
+}
+
 export function assetUrl(path?: string | null): string | undefined {
-  if (!path) {
+  if (
+    !path ||
+    path === "noPhotoSelected" ||
+    /^https?:\/\/example\.com\//i.test(path)
+  ) {
     return undefined;
   }
   if (/^https?:\/\//i.test(path)) {

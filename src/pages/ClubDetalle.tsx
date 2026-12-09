@@ -1,8 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect,useRef , useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ApiError, getAuthToken, getCurrentUserId, assetUrl } from "../api/client";
 import { fetchClubById } from "../api/club";
-import { assetUrl } from "../api/client";
+import {
+  crearSolicitudClub,
+  fetchMiSolicitudPorClub,
+} from "../api/solicitud";
 import type { Club } from "../entities/club";
+import type { SolicitudClub } from "../entities/solicitud";
+
+type EstadoNormalizado = "pendiente" | "aceptado" | "rechazado";
+
+function normalizarEstado(estado?: string | null): EstadoNormalizado | null {
+  if (!estado) return null;
+  const clean = estado.trim().toLowerCase();
+  if (clean === "pendiente" || clean === "aceptado" || clean === "rechazado") {
+    return clean;
+  }
+  return null;
+}
 
 export default function ClubDetalle() {
   const { id } = useParams<{ id: string }>();
@@ -10,6 +26,35 @@ export default function ClubDetalle() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const postsRef = useRef<HTMLDivElement>(null);
+
+  const [isLoggedIn] = useState(() => Boolean(getAuthToken()));
+  const [currentUserId] = useState<number | null>(() => getCurrentUserId());
+
+  const [solicitud, setSolicitud] = useState<SolicitudClub | null>(null);
+  const [cargandoSolicitud, setCargandoSolicitud] = useState(false);
+  const [errorCargaSolicitud, setErrorCargaSolicitud] = useState<string | null>(
+    null,
+  );
+  const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
+  const [mensajeSolicitud, setMensajeSolicitud] = useState<string | null>(null);
+  const [errorSolicitud, setErrorSolicitud] = useState<string | null>(null);
+
+  const cargarMiSolicitud = useCallback(async (idClub: number) => {
+    setCargandoSolicitud(true);
+    setErrorCargaSolicitud(null);
+    try {
+      const data = await fetchMiSolicitudPorClub(idClub);
+      setSolicitud(data);
+    } catch (err) {
+      setErrorCargaSolicitud(
+        err instanceof Error
+          ? err.message
+          : "No se pudo verificar el estado de tu solicitud.",
+      );
+    } finally {
+      setCargandoSolicitud(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -19,13 +64,24 @@ export default function ClubDetalle() {
       setLoading(false);
       return;
     }
+
     let active = true;
+    setLoading(true);
+    setError(null);
+    setSolicitud(null);
+    setErrorCargaSolicitud(null);
+    setMensajeSolicitud(null);
+    setErrorSolicitud(null);
+
     fetchClubById(idNum)
       .then((data) => {
-        if (active) setClub(data);
+        if (!active) return;
+        setClub(data);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Error cargando club");
+        if (active) {
+          setError(err instanceof Error ? err.message : "Error cargando club");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -38,6 +94,47 @@ export default function ClubDetalle() {
 
   const handleCompartir = () => {
     navigator.clipboard.writeText(window.location.href);
+  const esAdminDelClub = Boolean(
+    isLoggedIn &&
+      currentUserId != null &&
+      club?.admin?.idUsuario != null &&
+      club.admin.idUsuario === currentUserId,
+  );
+
+  useEffect(() => {
+    if (!club || !isLoggedIn || esAdminDelClub) return;
+    void cargarMiSolicitud(club.idClub);
+  }, [club, isLoggedIn, esAdminDelClub, cargarMiSolicitud]);
+
+  const handleSolicitarIngreso = async () => {
+    if (!club) return;
+    setEnviandoSolicitud(true);
+    setErrorSolicitud(null);
+    setMensajeSolicitud(null);
+
+    try {
+      const creada = await crearSolicitudClub(club.idClub);
+      setSolicitud(creada);
+      const estado = normalizarEstado(creada.estado);
+      if (estado === "aceptado") {
+        setMensajeSolicitud("¡Te uniste al club! Ya sos miembro.");
+      } else {
+        setMensajeSolicitud(
+          "Tu solicitud de ingreso fue enviada y está pendiente de aprobación.",
+        );
+      }
+    } catch (err) {
+      setErrorSolicitud(
+        err instanceof Error
+          ? err.message
+          : "No se pudo enviar la solicitud de ingreso. Intentá nuevamente.",
+      );
+      if (err instanceof ApiError && err.status === 409) {
+        await cargarMiSolicitud(club.idClub);
+      }
+    } finally {
+      setEnviandoSolicitud(false);
+    }
   };
 
   if (loading) {
@@ -63,6 +160,84 @@ export default function ClubDetalle() {
       </div>
     );
   }
+
+  const estadoSolicitud = normalizarEstado(solicitud?.estado);
+  const esPrivado = Boolean(club.privado);
+
+  const renderControlesMembresia = () => {
+    if (esAdminDelClub) {
+      return (
+        <span className="club-membership-badge status-admin">
+          Sos administrador de este club
+        </span>
+      );
+    }
+
+    if (cargandoSolicitud) {
+      return (
+        <span className="status-text">
+          Verificando estado de tu solicitud...
+        </span>
+      );
+    }
+
+    if (errorCargaSolicitud) {
+      return null;
+    }
+
+    if (estadoSolicitud === "aceptado") {
+      return (
+        <span className="club-membership-badge status-aceptado">
+          Ya sos miembro
+        </span>
+      );
+    }
+
+    if (estadoSolicitud === "pendiente") {
+      return (
+        <span className="club-membership-badge status-pendiente">
+          Solicitud pendiente
+        </span>
+      );
+    }
+
+    if (estadoSolicitud === "rechazado") {
+      return (
+        <>
+          <span className="club-membership-badge status-rechazado">
+            Solicitud rechazada
+          </span>
+          <button
+            type="button"
+            className="primary"
+            disabled={enviandoSolicitud}
+            onClick={() => void handleSolicitarIngreso()}
+          >
+            {enviandoSolicitud
+              ? "Enviando..."
+              : esPrivado
+                ? "Volver a solicitar"
+                : "Unirme"}
+          </button>
+        </>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        className="primary"
+        disabled={enviandoSolicitud}
+        onClick={() => void handleSolicitarIngreso()}
+      >
+        {enviandoSolicitud
+          ? "Enviando..."
+          : esPrivado
+            ? "Solicitar ingreso"
+            : "Unirme"}
+      </button>
+    );
+  };
 
   return (
     <div className="page">
@@ -94,18 +269,72 @@ export default function ClubDetalle() {
         </div>
 
         <div className="book-info">
-          <h1>
-            {club.nombreClub}
-            {club.privado && <span className="lock-icon"> 🔒</span>}
-          </h1>
-          <div className="club-detail-meta">
-            {club.genero && <span className="genre-tag">{club.genero.nombreGen}</span>}
+          <h1>{club.nombreClub}</h1>
+          <div className="book-meta">
+            <span className="club-privacy-tag">
+              {esPrivado ? "🔒 Club privado" : "🌐 Club público"}
+            </span>
+            {club.genero && <span>Género: {club.genero.nombreGen}</span>}
             {club.admin && (
-              <span className="club-detail-admin">
-                Admin: {club.admin.nombre} {club.admin.apellido}
+              <span>
+                Administrador: {club.admin.nombre} {club.admin.apellido}
               </span>
             )}
-            <span className="club-detail-members">{club.cantidadUsuarios} miembros</span>
+          </div>
+          {club.descrip && (
+            <div className="book-synopsis">
+              <h2>Descripción</h2>
+              <p>{club.descrip}</p>
+            </div>
+          )}
+
+          <div className="club-actions-panel">
+            {!isLoggedIn ? (
+              <>
+                <div className="club-actions-row">
+                  <button type="button" className="ghost">
+                    Ver posteos
+                  </button>
+                </div>
+                <div className="review-login-prompt">
+                  <p>Iniciá sesión para unirte a este club de lectura.</p>
+                  <Link to="/login" className="ghost">
+                    Iniciar sesión
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="club-actions-row">
+                  {renderControlesMembresia()}
+                  <button type="button" className="ghost">
+                    Ver posteos
+                  </button>
+                </div>
+
+                {errorCargaSolicitud && (
+                  <div className="club-membership-error-box">
+                    <p className="review-feedback error">
+                      {errorCargaSolicitud}
+                    </p>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => void cargarMiSolicitud(club.idClub)}
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+
+                {mensajeSolicitud && (
+                  <p className="review-feedback success">{mensajeSolicitud}</p>
+                )}
+                {errorSolicitud && (
+                  <p className="review-feedback error">{errorSolicitud}</p>
+                )}
+              </>
+            )}
           </div>
 
           {club.descrip && (
@@ -150,4 +379,5 @@ export default function ClubDetalle() {
       </div>
     </div>
   );
+}
 }
