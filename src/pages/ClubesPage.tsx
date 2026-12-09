@@ -70,8 +70,22 @@ export default function ClubesPage() {
   return (
     <div className="page">
       <section className="catalog">
-        <div className="catalog-header-centered">
-          <h2>Clubes</h2>
+        <div className="catalog-header">
+          <div className="catalog-heading">
+            <p className="catalog-eyebrow">Comunidades de lectura</p>
+            <h2 className="catalog-title">Clubes de lectura</h2>
+            <p className="catalog-subtitle">
+              Sumate a un club para compartir lecturas, debates y nuevas
+              recomendaciones.
+            </p>
+          </div>
+          {!loading && !error && (
+            <span className="catalog-count-pill">
+              {filteredClubs.length === 1
+                ? "1 club"
+                : `${filteredClubs.length} clubes`}
+            </span>
+          )}
         </div>
 
         {loading ? (

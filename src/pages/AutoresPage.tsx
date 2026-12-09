@@ -37,7 +37,20 @@ export default function AutoresPage() {
     <div className="page">
       <section className="catalog">
         <div className="catalog-header">
-          <h2>Autores</h2>
+          <div className="catalog-heading">
+            <p className="catalog-eyebrow">Voces del catálogo</p>
+            <h2 className="catalog-title">Autores</h2>
+            <p className="catalog-subtitle">
+              Conocé la biografía y las obras de los escritores de Chapter One.
+            </p>
+          </div>
+          {!loading && !error && (
+            <span className="catalog-count-pill">
+              {autores.length === 1
+                ? "1 autor"
+                : `${autores.length} autores`}
+            </span>
+          )}
         </div>
         {loading ? (
           <p className="status-text">Cargando autores...</p>
