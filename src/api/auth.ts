@@ -76,3 +76,52 @@ export async function RegisterRequest(data: RegisterRequest) {
   const text = await response.json();
   return text;
 }
+
+export async function ForgotPasswordRequest(email: string): Promise<{ message: string }> {
+  const response = await fetch(`${BACKEND_BASE}/api/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    const fieldError =
+      errorData?.errors && typeof errorData.errors === "object"
+        ? Object.values(errorData.errors)[0]
+        : null;
+    throw new Error(
+      (typeof fieldError === "string" ? fieldError : null) ||
+        errorData?.message ||
+        `No se pudo procesar la solicitud (${response.status}).`,
+    );
+  }
+
+  return response.json();
+}
+
+export async function ResetPasswordRequest(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  const response = await fetch(`${BACKEND_BASE}/api/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, newPassword }),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    const fieldError =
+      errorData?.errors && typeof errorData.errors === "object"
+        ? Object.values(errorData.errors)[0]
+        : null;
+    throw new Error(
+      (typeof fieldError === "string" ? fieldError : null) ||
+        errorData?.message ||
+        `No se pudo restablecer la contraseña (${response.status}).`,
+    );
+  }
+
+  return response.json();
+}

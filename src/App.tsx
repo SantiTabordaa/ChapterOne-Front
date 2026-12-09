@@ -11,6 +11,7 @@ import ClubDetalle from "./pages/ClubDetalle";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import PasswordRecoveryPage from "./pages/PasswordRecoveryPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ReadlistPage from "./pages/ReadlistPage";
 import { assetUrl, getAuthToken, isCurrentUserAdmin } from "./api/client";
 
@@ -100,6 +101,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/password-recovery" element={<PasswordRecoveryPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>
     </div>
   );
