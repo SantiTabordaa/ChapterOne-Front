@@ -15,3 +15,17 @@ export interface Club {
   historialesClub?: HistorialClub[];
   solicitudes?: Solicitud[];
 }
+
+export interface PerfilUsuarioClub {
+  idUsuario: number;
+  nombre?: string | null;
+  apellido?: string | null;
+  username: string;
+  urlFotoPerfil?: string | null;
+}
+
+export interface MiembroClub extends PerfilUsuarioClub {
+  rol?: string | null;
+  fechaUnion?: string | null;
+  esAdministradorClub: boolean;
+}

@@ -1,5 +1,5 @@
 import { apiGet } from "./client";
-import type { Club } from "../entities/club";
+import type { Club, MiembroClub } from "../entities/club";
 
 export interface ClubListado {
   id_club: number;
@@ -20,4 +20,8 @@ export async function fetchClubById(id: number): Promise<Club> {
 
 export async function fetchClubesListado(): Promise<ClubListado[]> {
   return apiGet<ClubListado[]>(`/clubes/listado`);
+}
+
+export async function fetchMiembrosClub(id: number): Promise<MiembroClub[]> {
+  return apiGet<MiembroClub[]>(`/clubes/${id}/miembros`);
 }

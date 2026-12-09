@@ -1,4 +1,4 @@
-import type { Club } from "./club";
+import type { Club, PerfilUsuarioClub } from "./club";
 import type { Usuario } from "./usuario";
 
 export type EstadoSolicitud = "Pendiente" | "Aceptado" | "Rechazado";
@@ -21,4 +21,11 @@ export interface SolicitudClub {
   rol?: string | null;
   fechaSolicitud?: string | null;
   fechaUnion?: string | null;
+}
+
+export interface SolicitudPendienteClub extends PerfilUsuarioClub {
+  idSolicitud: number;
+  idClub: number;
+  estado: EstadoSolicitud | string;
+  fechaSolicitud?: string | null;
 }

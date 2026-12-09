@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ApiError, getAuthToken, getCurrentUserId } from "../api/client";
+import {
+  ApiError,
+  getAuthToken,
+  getCurrentUserId,
+  isCurrentUserAdmin,
+} from "../api/client";
 import { fetchClubById } from "../api/club";
 import {
   crearSolicitudClub,
   fetchMiSolicitudPorClub,
+  fetchSolicitudesPendientesPorClub,
 } from "../api/solicitud";
+import { ClubMiembrosSection } from "../components/ClubMiembrosSection";
 import type { Club } from "../entities/club";
 import type { SolicitudClub } from "../entities/solicitud";
+import { useClubMiembros } from "../hooks/useClubMiembros";
 
 type EstadoNormalizado = "pendiente" | "aceptado" | "rechazado";
 
@@ -28,6 +36,7 @@ export default function ClubDetalle() {
 
   const [isLoggedIn] = useState(() => Boolean(getAuthToken()));
   const [currentUserId] = useState<number | null>(() => getCurrentUserId());
+  const [isGlobalAdmin] = useState(() => isCurrentUserAdmin());
 
   const [solicitud, setSolicitud] = useState<SolicitudClub | null>(null);
   const [cargandoSolicitud, setCargandoSolicitud] = useState(false);
@@ -37,6 +46,26 @@ export default function ClubDetalle() {
   const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
   const [mensajeSolicitud, setMensajeSolicitud] = useState<string | null>(null);
   const [errorSolicitud, setErrorSolicitud] = useState<string | null>(null);
+
+  const [cantidadPendientes, setCantidadPendientes] = useState<number | null>(
+    null,
+  );
+  const {
+    miembros,
+    cargandoMiembros,
+    errorMiembros,
+    cargarMiembros,
+    resetearMiembros,
+  } = useClubMiembros();
+
+  const cargarCantidadPendientes = useCallback(async (idClub: number) => {
+    try {
+      const pendientes = await fetchSolicitudesPendientesPorClub(idClub);
+      setCantidadPendientes(pendientes.length);
+    } catch {
+      setCantidadPendientes(null);
+    }
+  }, []);
 
   const cargarMiSolicitud = useCallback(async (idClub: number) => {
     setCargandoSolicitud(true);
@@ -71,6 +100,8 @@ export default function ClubDetalle() {
     setErrorCargaSolicitud(null);
     setMensajeSolicitud(null);
     setErrorSolicitud(null);
+    setCantidadPendientes(null);
+    resetearMiembros();
 
     fetchClubById(idNum)
       .then((data) => {
@@ -89,7 +120,7 @@ export default function ClubDetalle() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, resetearMiembros]);
 
   const esAdminDelClub = Boolean(
     isLoggedIn &&
@@ -98,10 +129,27 @@ export default function ClubDetalle() {
       club.admin.idUsuario === currentUserId,
   );
 
+  const puedeGestionarSolicitudes = Boolean(
+    isLoggedIn && (esAdminDelClub || isGlobalAdmin),
+  );
+
+  useEffect(() => {
+    if (!club) return;
+    void cargarMiembros(club.idClub);
+  }, [club, cargarMiembros]);
+
   useEffect(() => {
     if (!club || !isLoggedIn || esAdminDelClub) return;
     void cargarMiSolicitud(club.idClub);
   }, [club, isLoggedIn, esAdminDelClub, cargarMiSolicitud]);
+
+  useEffect(() => {
+    if (!club || !puedeGestionarSolicitudes) {
+      setCantidadPendientes(null);
+      return;
+    }
+    void cargarCantidadPendientes(club.idClub);
+  }, [club, puedeGestionarSolicitudes, cargarCantidadPendientes]);
 
   const handleSolicitarIngreso = async () => {
     if (!club) return;
@@ -115,10 +163,14 @@ export default function ClubDetalle() {
       const estado = normalizarEstado(creada.estado);
       if (estado === "aceptado") {
         setMensajeSolicitud("¡Te uniste al club! Ya sos miembro.");
+        void cargarMiembros(club.idClub, { silent: true });
       } else {
         setMensajeSolicitud(
           "Tu solicitud de ingreso fue enviada y está pendiente de aprobación.",
         );
+        if (puedeGestionarSolicitudes) {
+          void cargarCantidadPendientes(club.idClub);
+        }
       }
     } catch (err) {
       setErrorSolicitud(
@@ -285,6 +337,23 @@ export default function ClubDetalle() {
               <>
                 <div className="club-actions-row">
                   {renderControlesMembresia()}
+                  {puedeGestionarSolicitudes &&
+                    (esPrivado ||
+                      (cantidadPendientes != null &&
+                        cantidadPendientes > 0)) && (
+                      <Link
+                        to={`/clubes/${club.idClub}/solicitudes`}
+                        className="ghost club-manage-btn"
+                      >
+                        <span>Gestionar solicitudes</span>
+                        {cantidadPendientes != null &&
+                          cantidadPendientes > 0 && (
+                            <span className="club-pending-count">
+                              {cantidadPendientes}
+                            </span>
+                          )}
+                      </Link>
+                    )}
                   <button type="button" className="ghost">
                     Ver posteos
                   </button>
@@ -316,6 +385,13 @@ export default function ClubDetalle() {
           </div>
         </div>
       </div>
+
+      <ClubMiembrosSection
+        miembros={miembros}
+        loading={cargandoMiembros}
+        error={errorMiembros}
+        onRetry={() => void cargarMiembros(club.idClub)}
+      />
     </div>
   );
 }
