@@ -4,7 +4,8 @@ import { fetchLibros, fetchLibrosRecomendados } from "../api/libro";
 import { fetchGeneros } from "../api/genero";
 import type { Libro } from "../entities/libro";
 import type { GeneroListado } from "../entities/generoListado";
-import { assetUrl, getAuthToken } from "../api/client";
+import { assetUrl, getAuthToken, isCurrentUserAdmin } from "../api/client";
+import LibroFormModal from "../components/LibroFormModal";
 
 function parseGeneroId(raw: string | null): number | null {
   if (!raw) return null;
@@ -24,8 +25,12 @@ export default function LibrosPage() {
   const [loadingRecomendados, setLoadingRecomendados] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState(urlQuery);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isLoggedIn = Boolean(getAuthToken());
+  const isAdmin = isCurrentUserAdmin();
 
   // Sincronizar input cuando cambian los query params externamente (ej. navegación atrás/adelante)
   useEffect(() => {
@@ -121,7 +126,7 @@ export default function LibrosPage() {
     return () => {
       active = false;
     };
-  }, [urlGeneroId, urlQuery]);
+  }, [urlGeneroId, urlQuery, reloadTick]);
 
   const handleGeneroChange = (value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -226,14 +231,34 @@ export default function LibrosPage() {
               título y autor.
             </p>
           </div>
-          {!loading && !error && (
-            <span className="catalog-count-pill">
-              {libros.length === 1
-                ? "1 libro"
-                : `${libros.length} libros`}
-            </span>
-          )}
+          <div className="catalog-header-actions">
+            {!loading && !error && (
+              <span className="catalog-count-pill">
+                {libros.length === 1
+                  ? "1 libro"
+                  : `${libros.length} libros`}
+              </span>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                className="primary admin-action-btn"
+                onClick={() => {
+                  setSuccessMessage(null);
+                  setCreateOpen(true);
+                }}
+              >
+                + Nuevo libro
+              </button>
+            )}
+          </div>
         </div>
+
+        {successMessage && (
+          <div className="admin-success-banner" role="status">
+            {successMessage}
+          </div>
+        )}
 
         <div className="filters-container">
           <input
@@ -332,6 +357,15 @@ export default function LibrosPage() {
           </div>
         )}
       </section>
+
+      <LibroFormModal
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSaved={(nuevoLibro) => {
+          setReloadTick((t) => t + 1);
+          setSuccessMessage(`Libro "${nuevoLibro.titulo}" creado correctamente.`);
+        }}
+      />
     </div>
   );
 }

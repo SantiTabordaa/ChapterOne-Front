@@ -1,12 +1,30 @@
-import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import { fetchAutorById } from "../api/autor";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams, Link } from "react-router-dom";
+import { eliminarAutor, fetchAutorById } from "../api/autor";
 import { fetchLibroById } from "../api/libro";
 import type { Autor } from "../entities/autor";
-import { assetUrl } from "../api/client";
+import { assetUrl, isCurrentUserAdmin } from "../api/client";
+import AutorFormModal from "../components/AutorFormModal";
+import { ConfirmModal } from "../components/ReportModal";
 
 function formatDate(value?: string | null) {
   if (!value) return null;
+
+  const parts = value.split("-");
+  if (parts.length === 3) {
+    const localDate = new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      Number(parts[2]),
+    );
+    if (!Number.isNaN(localDate.getTime())) {
+      return new Intl.DateTimeFormat("es-AR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }).format(localDate);
+    }
+  }
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
@@ -20,48 +38,61 @@ function formatDate(value?: string | null) {
 
 export default function AutorDetalle() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [autor, setAutor] = useState<Autor | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const isAdmin = isCurrentUserAdmin();
+
+  const loadAutor = useCallback(async (autorId: number) => {
+    const data = await fetchAutorById(autorId);
+    let enriched = data;
+
+    if (data.libros && data.libros.length > 0) {
+      const missing = data.libros
+        .filter((b) => !b.urlPortada)
+        .map((b) => b.idLibro);
+      if (missing.length > 0) {
+        try {
+          const fetched = await Promise.all(
+            missing.map((idLibro) => fetchLibroById(idLibro)),
+          );
+          const map = new Map<number, string>();
+          fetched.forEach((f) => {
+            if (f && f.urlPortada) {
+              map.set(f.idLibro, f.urlPortada);
+            }
+          });
+          if (map.size > 0) {
+            enriched = {
+              ...data,
+              libros: data.libros.map((lb) => ({
+                ...lb,
+                urlPortada: lb.urlPortada ?? map.get(lb.idLibro) ?? null,
+              })),
+            };
+          }
+        } catch {
+          // Si falla la portada secundaria, mostramos el placeholder
+        }
+      }
+    }
+
+    setAutor(enriched);
+  }, []);
 
   useEffect(() => {
     if (!id) return;
 
     let active = true;
-    fetchAutorById(parseInt(id, 10))
-      .then(async (data) => {
-        if (!active) return;
-        setAutor(data);
-        if (data.libros && data.libros.length > 0) {
-          const missing = data.libros
-            .filter((b) => !b.urlPortada)
-            .map((b) => b.idLibro);
-          if (missing.length > 0) {
-            try {
-              const fetched = await Promise.all(
-                missing.map((idLibro) => fetchLibroById(idLibro)),
-              );
-              const map = new Map<number, string>();
-              fetched.forEach((f) => {
-                if (f && f.urlPortada) {
-                  map.set(f.idLibro, f.urlPortada);
-                }
-              });
-
-              if (map.size > 0) {
-                setAutor((prev) => {
-                  if (!prev) return prev;
-                  const libros = prev.libros?.map((lb) => ({
-                    ...lb,
-                    urlPortada: lb.urlPortada ?? map.get(lb.idLibro) ?? null,
-                  }));
-                  return { ...prev, libros };
-                });
-              }
-            } catch (e) {}
-          }
-        }
-      })
+    setLoading(true);
+    loadAutor(parseInt(id, 10))
       .catch((err) => {
         if (active) {
           setError(
@@ -78,11 +109,25 @@ export default function AutorDetalle() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, loadAutor]);
 
-  useEffect(() => {
+  const handleConfirmDelete = async () => {
     if (!autor) return;
-  }, [autor]);
+    setDeleting(true);
+    setActionError(null);
+    setActionSuccess(null);
+    try {
+      await eliminarAutor(autor.idAutor);
+      navigate("/autores");
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "No se pudo eliminar el autor.",
+      );
+      setDeleteOpen(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -127,6 +172,17 @@ export default function AutorDetalle() {
 
   return (
     <div className="page">
+      {actionError && (
+        <div className="admin-error-banner" role="alert">
+          {actionError}
+        </div>
+      )}
+      {actionSuccess && (
+        <div className="admin-success-banner" role="status">
+          {actionSuccess}
+        </div>
+      )}
+
       <div className="author-detail-grid">
         <div className="author-card">
           <div className="author-top">
@@ -157,6 +213,31 @@ export default function AutorDetalle() {
                   <p>Fallecimiento: {fallecimientoLinea}</p>
                 )}
               </div>
+              {isAdmin && (
+                <div className="admin-inline-actions">
+                  <button
+                    type="button"
+                    className="ghost admin-action-btn"
+                    onClick={() => {
+                      setActionError(null);
+                      setActionSuccess(null);
+                      setEditOpen(true);
+                    }}
+                  >
+                    Editar autor
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-danger-btn"
+                    onClick={() => {
+                      setActionError(null);
+                      setDeleteOpen(true);
+                    }}
+                  >
+                    Eliminar autor
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -200,6 +281,26 @@ export default function AutorDetalle() {
           )}
         </div>
       </div>
+
+      <AutorFormModal
+        isOpen={editOpen}
+        initialAutor={autor}
+        onClose={() => setEditOpen(false)}
+        onSaved={async (autorId) => {
+          await loadAutor(autorId);
+          setActionSuccess("Autor actualizado correctamente.");
+        }}
+      />
+
+      <ConfirmModal
+        isOpen={deleteOpen}
+        title="Eliminar autor"
+        message={`¿Seguro que querés eliminar a "${autor.nombre} ${autor.apellido}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        loading={deleting}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

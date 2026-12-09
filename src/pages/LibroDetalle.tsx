@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { fetchLibroById } from "../api/libro";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { eliminarLibro, fetchLibroById } from "../api/libro";
 import {
   eliminarDeReadlist,
   fetchMiLecturaPorLibro,
@@ -25,6 +25,7 @@ import {
   isCurrentUserAdmin,
 } from "../api/client";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
+import LibroFormModal from "../components/LibroFormModal";
 
 type OrdenResenas = "recientes" | "mayor" | "menor";
 
@@ -71,9 +72,15 @@ function obtenerFechaHoyISO(): string {
 export default function LibroDetalle() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
   const [libro, setLibro] = useState<Libro | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [adminSuccess, setAdminSuccess] = useState<string | null>(null);
+  const [editLibroOpen, setEditLibroOpen] = useState(false);
+  const [deleteLibroOpen, setDeleteLibroOpen] = useState(false);
+  const [eliminandoLibro, setEliminandoLibro] = useState(false);
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -425,6 +432,24 @@ export default function LibroDetalle() {
     }
   };
 
+  const handleConfirmEliminarLibro = async () => {
+    if (!libro) return;
+    setEliminandoLibro(true);
+    setAdminError(null);
+    setAdminSuccess(null);
+    try {
+      await eliminarLibro(libro.idLibro);
+      navigate("/libros");
+    } catch (err) {
+      setAdminError(
+        err instanceof Error ? err.message : "No se pudo eliminar el libro.",
+      );
+      setDeleteLibroOpen(false);
+    } finally {
+      setEliminandoLibro(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="page">
@@ -532,6 +557,41 @@ export default function LibroDetalle() {
         </div>
         <div className="book-info">
           <h1>{libro.titulo}</h1>
+          {isAdmin && (
+            <div className="admin-inline-actions" style={{ marginBottom: "14px" }}>
+              <button
+                type="button"
+                className="ghost admin-action-btn"
+                onClick={() => {
+                  setAdminError(null);
+                  setAdminSuccess(null);
+                  setEditLibroOpen(true);
+                }}
+              >
+                Editar libro
+              </button>
+              <button
+                type="button"
+                className="admin-danger-btn"
+                onClick={() => {
+                  setAdminError(null);
+                  setDeleteLibroOpen(true);
+                }}
+              >
+                Eliminar libro
+              </button>
+            </div>
+          )}
+          {adminError && (
+            <div className="admin-error-banner" role="alert" style={{ marginBottom: "14px" }}>
+              {adminError}
+            </div>
+          )}
+          {adminSuccess && (
+            <div className="admin-success-banner" role="status" style={{ marginBottom: "14px" }}>
+              {adminSuccess}
+            </div>
+          )}
           {autores.length > 0 && (
             <div className="book-authors">
               {autores.map((autor, index) => (
@@ -884,6 +944,26 @@ export default function LibroDetalle() {
         loading={enviandoResena}
         onClose={() => setResenaAEliminar(null)}
         onConfirm={confirmarEliminarResena}
+      />
+
+      <LibroFormModal
+        isOpen={editLibroOpen}
+        initialLibro={libro}
+        onClose={() => setEditLibroOpen(false)}
+        onSaved={(actualizado) => {
+          setLibro(actualizado);
+          setAdminSuccess("Libro actualizado correctamente.");
+        }}
+      />
+
+      <ConfirmModal
+        isOpen={deleteLibroOpen}
+        title="Eliminar libro"
+        message={`¿Seguro que querés eliminar "${libro.titulo}"? Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        loading={eliminandoLibro}
+        onClose={() => setDeleteLibroOpen(false)}
+        onConfirm={handleConfirmEliminarLibro}
       />
     </div>
   );

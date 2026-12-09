@@ -1,9 +1,26 @@
 import { Libro } from "../entities";
-import { apiGet } from "./client";
+import {
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPostFormData,
+  apiPut,
+} from "./client";
 
 export interface LibroFilters {
   generoId?: number | null;
   q?: string;
+}
+
+export interface LibroPayload {
+  titulo: string;
+  sinopsis?: string | null;
+  nroTomo?: number | null;
+  cantPag?: number | null;
+  saga?: string | null;
+  urlPortada?: string | null;
+  autoresIds: number[];
+  generosIds: number[];
 }
 
 export async function fetchLibroById(id: number): Promise<Libro> {
@@ -27,4 +44,28 @@ export async function fetchLibrosRecomendados(
   cantidad: number = 5,
 ): Promise<Libro[]> {
   return apiGet<Libro[]>(`/libros/recomendados?limite=${cantidad}`);
+}
+
+export async function crearLibro(payload: LibroPayload): Promise<Libro> {
+  return apiPost<Libro>("/libros", payload);
+}
+
+export async function actualizarLibro(
+  id: number,
+  payload: LibroPayload,
+): Promise<Libro> {
+  return apiPut<Libro>(`/libros/${id}`, payload);
+}
+
+export async function subirPortadaLibro(
+  id: number,
+  file: File,
+): Promise<Libro> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiPostFormData<Libro>(`/libros/${id}/portada`, formData);
+}
+
+export async function eliminarLibro(id: number): Promise<void> {
+  return apiDelete(`/libros/${id}`);
 }

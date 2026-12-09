@@ -164,6 +164,24 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
+export async function apiPostFormData<T>(
+  path: string,
+  formData: FormData,
+): Promise<T> {
+  const response = await safeFetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: buildHeaders(),
+    body: formData,
+  });
+  if (!response.ok) {
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al subir archivo en ${path}`,
+    );
+  }
+  return (await response.json()) as T;
+}
+
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "PUT",
