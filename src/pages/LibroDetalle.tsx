@@ -583,12 +583,12 @@ export default function LibroDetalle() {
             </div>
           )}
           {adminError && (
-            <div className="admin-error-banner" role="alert" style={{ marginBottom: "14px" }}>
+            <div className="feedback-error-banner" role="alert" style={{ marginBottom: "14px" }}>
               {adminError}
             </div>
           )}
           {adminSuccess && (
-            <div className="admin-success-banner" role="status" style={{ marginBottom: "14px" }}>
+            <div className="feedback-success-banner" role="status" style={{ marginBottom: "14px" }}>
               {adminSuccess}
             </div>
           )}
@@ -607,7 +607,13 @@ export default function LibroDetalle() {
           )}
           {libro.saga && (
             <p className="book-saga">
-              {libro.saga} {libro.nroTomo ? `#${libro.nroTomo}` : ""}
+              <Link
+                to={`/sagas?saga=${encodeURIComponent(libro.saga)}`}
+                className="book-saga-link"
+              >
+                {libro.saga}
+              </Link>{" "}
+              {libro.nroTomo ? `#${libro.nroTomo}` : ""}
             </p>
           )}
           <div className="book-meta">

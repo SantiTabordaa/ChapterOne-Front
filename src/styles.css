@@ -2230,7 +2230,7 @@ button {
   gap: 14px;
 }
 
-/* ---- Admin ABMC (Libros, Autores, Géneros) ---- */
+/* ---- ABMCs de Administrador (Libros, Autores, Géneros) ---- */
 .catalog-header-actions {
   display: flex;
   align-items: center;
@@ -2371,7 +2371,7 @@ button {
   display: none;
 }
 
-.admin-error-banner {
+.feedback-error-banner {
   padding: 10px 14px;
   border-radius: 10px;
   background: rgba(185, 28, 28, 0.1);
@@ -2381,7 +2381,7 @@ button {
   line-height: 1.4;
 }
 
-.admin-success-banner {
+.feedback-success-banner {
   padding: 10px 14px;
   border-radius: 10px;
   background: rgba(21, 128, 61, 0.1);
@@ -2389,4 +2389,119 @@ button {
   color: #166534;
   font-size: 14px;
   line-height: 1.4;
+}
+
+/* ---- Sagas ---- */
+.sagas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.saga-card {
+  background: var(--panel);
+  border: 1px solid rgba(100, 70, 40, 0.12);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 16px 32px -26px var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.saga-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(100, 70, 40, 0.1);
+}
+
+.saga-card-header h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  color: var(--ink);
+}
+
+.saga-books-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.saga-book-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  background: rgba(244, 239, 230, 0.65);
+  border: 1px solid rgba(100, 70, 40, 0.08);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.saga-book-row:hover {
+  transform: translateX(3px);
+  border-color: rgba(199, 105, 60, 0.35);
+}
+
+.saga-book-thumb {
+  width: 40px;
+  height: 58px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--mist);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+.saga-book-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.saga-book-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.saga-book-title {
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.saga-tomo-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--accent-dark);
+  margin-right: 4px;
+}
+
+.saga-book-author {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.book-saga-link {
+  color: var(--accent-dark);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.book-saga-link:hover {
+  text-decoration: underline;
 }

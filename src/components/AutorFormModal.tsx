@@ -94,7 +94,7 @@ export default function AutorFormModal({
       fechaFallecimiento: emptyToNull(fechaFallecimiento),
       lugarFallecimiento: emptyToNull(lugarFallecimiento),
       resumen: emptyToNull(resumen),
-      urlFoto: null,
+      urlFoto: initialAutor?.urlFoto ?? null,
     };
 
     setSaving(true);
@@ -112,6 +112,7 @@ export default function AutorFormModal({
         try {
           await subirFotoAutor(targetId, photoFile);
         } catch (uploadErr) {
+          await onSaved(targetId);
           setError(
             uploadErr instanceof Error
               ? `El autor se guardó, pero falló la subida de la foto: ${uploadErr.message}`
@@ -157,7 +158,7 @@ export default function AutorFormModal({
         </div>
 
         {error && (
-          <div className="admin-error-banner" role="alert">
+          <div className="feedback-error-banner" role="alert">
             {error}
           </div>
         )}
@@ -279,6 +280,7 @@ export default function AutorFormModal({
               onImageUpload={setPhotoFile}
               initialPreviewUrl={assetUrl(initialAutor?.urlFoto) ?? null}
               label="Adjuntar foto del autor"
+              accept="image/jpeg,image/png,image/webp"
               disabled={saving}
             />
           </div>

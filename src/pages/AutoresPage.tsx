@@ -80,7 +80,7 @@ export default function AutoresPage() {
         </div>
 
         {successMessage && (
-          <div className="admin-success-banner" role="status">
+          <div className="feedback-success-banner" role="status">
             {successMessage}
           </div>
         )}

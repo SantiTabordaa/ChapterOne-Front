@@ -22,11 +22,15 @@ interface LibroFormModalProps {
   onSaved: (libro: Libro) => Promise<void> | void;
 }
 
-function parseOptionalPositiveInt(raw: string): number | null {
+type OptionalIntResult = { ok: true; value: number | null } | { ok: false };
+
+function parseOptionalPositiveInt(raw: string): OptionalIntResult {
   const trimmed = raw.trim();
-  if (!trimmed) return null;
+  if (!trimmed) return { ok: true, value: null };
   const parsed = Number(trimmed);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : NaN;
+  return Number.isInteger(parsed) && parsed > 0
+    ? { ok: true, value: parsed }
+    : { ok: false };
 }
 
 export default function LibroFormModal({
@@ -154,14 +158,14 @@ export default function LibroFormModal({
       return;
     }
 
-    const parsedCantPag = parseOptionalPositiveInt(cantPag);
-    if (Number.isNaN(parsedCantPag)) {
+    const cantPagResult = parseOptionalPositiveInt(cantPag);
+    if (!cantPagResult.ok) {
       setError("La cantidad de páginas debe ser un número entero positivo.");
       return;
     }
 
-    const parsedNroTomo = parseOptionalPositiveInt(nroTomo);
-    if (Number.isNaN(parsedNroTomo)) {
+    const nroTomoResult = parseOptionalPositiveInt(nroTomo);
+    if (!nroTomoResult.ok) {
       setError("El número de tomo debe ser un número entero positivo.");
       return;
     }
@@ -169,10 +173,10 @@ export default function LibroFormModal({
     const payload = {
       titulo: trimmedTitulo,
       sinopsis: sinopsis.trim() || null,
-      cantPag: parsedCantPag,
+      cantPag: cantPagResult.value,
       saga: saga.trim() || null,
-      nroTomo: parsedNroTomo,
-      urlPortada: null,
+      nroTomo: nroTomoResult.value,
+      urlPortada: initialLibro?.urlPortada ?? null,
       autoresIds: selectedAutores,
       generosIds: selectedGeneros,
     };
@@ -191,6 +195,7 @@ export default function LibroFormModal({
         try {
           savedLibro = await subirPortadaLibro(savedLibro.idLibro, coverFile);
         } catch (uploadErr) {
+          await onSaved(savedLibro);
           setError(
             uploadErr instanceof Error
               ? `El libro se guardó, pero falló la subida de la portada: ${uploadErr.message}`
@@ -234,7 +239,7 @@ export default function LibroFormModal({
         </div>
 
         {error && (
-          <div className="admin-error-banner" role="alert">
+          <div className="feedback-error-banner" role="alert">
             {error}
           </div>
         )}
@@ -371,6 +376,7 @@ export default function LibroFormModal({
                 onImageUpload={setCoverFile}
                 initialPreviewUrl={assetUrl(initialLibro?.urlPortada) ?? null}
                 label="Adjuntar portada del libro"
+                accept="image/jpeg,image/png,image/webp"
                 disabled={saving}
               />
             </div>

@@ -173,12 +173,12 @@ export default function AutorDetalle() {
   return (
     <div className="page">
       {actionError && (
-        <div className="admin-error-banner" role="alert">
+        <div className="feedback-error-banner" role="alert">
           {actionError}
         </div>
       )}
       {actionSuccess && (
-        <div className="admin-success-banner" role="status">
+        <div className="feedback-success-banner" role="status">
           {actionSuccess}
         </div>
       )}

@@ -239,6 +239,9 @@ export default function LibrosPage() {
                   : `${libros.length} libros`}
               </span>
             )}
+            <Link to="/sagas" className="ghost admin-action-btn">
+              {isAdmin ? "Gestionar sagas" : "Ver sagas"}
+            </Link>
             {isAdmin && (
               <button
                 type="button"
@@ -255,7 +258,7 @@ export default function LibrosPage() {
         </div>
 
         {successMessage && (
-          <div className="admin-success-banner" role="status">
+          <div className="feedback-success-banner" role="status">
             {successMessage}
           </div>
         )}

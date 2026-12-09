@@ -13,7 +13,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
   onImageUpload,
   initialPreviewUrl = null,
   label = "Adjuntar Foto",
-  accept = "image/jpeg,image/png,image/webp",
+  accept = "image/*",
   disabled = false,
 }) => {
   const [localPreview, setLocalPreview] = useState<string | null>(null);

@@ -227,13 +227,13 @@ export default function GenerosPage() {
         </div>
 
         {feedbackError && (
-          <div className="admin-error-banner" role="alert">
+          <div className="feedback-error-banner" role="alert">
             {feedbackError}
           </div>
         )}
 
         {feedbackSuccess && (
-          <div className="admin-success-banner" role="status">
+          <div className="feedback-success-banner" role="status">
             {feedbackSuccess}
           </div>
         )}
@@ -309,7 +309,7 @@ export default function GenerosPage() {
             </div>
 
             {formError && (
-              <div className="admin-error-banner" role="alert">
+              <div className="feedback-error-banner" role="alert">
                 {formError}
               </div>
             )}
