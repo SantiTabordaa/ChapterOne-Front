@@ -2007,3 +2007,139 @@ button {
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.club-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.club-pending-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.club-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+.club-back-link:hover {
+  text-decoration: underline;
+}
+
+.club-admin-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.club-admin-header h1 {
+  margin: 0;
+}
+
+.club-admin-feedback {
+  max-width: 860px;
+  margin-bottom: 14px;
+}
+
+.club-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--mist);
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.club-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.club-section-header h2 {
+  margin: 2px 0 0;
+}
+
+.club-request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.club-request-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--mist);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(22, 16, 12, 0.06);
+}
+
+.club-request-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.club-members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.club-member-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--mist);
+  border-radius: 14px;
+}
+
+.club-person-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.club-access-state {
+  max-width: 640px;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--mist);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
