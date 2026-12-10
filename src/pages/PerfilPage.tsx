@@ -35,7 +35,6 @@ interface PerfilLocationState {
 function formatRolLabel(rol?: string | null): string {
   const normalized = (rol ?? "").trim().toLowerCase();
   if (normalized === "admin") return "Administrador";
-  if (normalized === "moderator") return "Moderador";
   return "Lector";
 }
 

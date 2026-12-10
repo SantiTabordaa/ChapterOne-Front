@@ -10,6 +10,7 @@ const MOTIVOS_SUGERIDOS = [
 interface ReportModalProps {
   isOpen: boolean;
   loading?: boolean;
+  targetType?: "resena" | "posteo";
   onClose: () => void;
   onConfirm: (motivo: string) => void;
 }
@@ -17,9 +18,11 @@ interface ReportModalProps {
 export function ReportModal({
   isOpen,
   loading = false,
+  targetType = "resena",
   onClose,
   onConfirm,
 }: ReportModalProps) {
+  const isPosteo = targetType === "posteo";
   const [motivoSeleccionado, setMotivoSeleccionado] = useState<string>(
     MOTIVOS_SUGERIDOS[0],
   );
@@ -55,10 +58,13 @@ export function ReportModal({
       >
         <div className="modal-header">
           <p className="eyebrow">Moderación</p>
-          <h3 id="report-modal-title">Denunciar reseña</h3>
+          <h3 id="report-modal-title">
+            {isPosteo ? "Denunciar posteo" : "Denunciar reseña"}
+          </h3>
           <p className="modal-subtitle">
-            Indicá el motivo por el cual considerás que esta reseña debe ser
-            revisada por un administrador.
+            {isPosteo
+              ? "Indicá el motivo por el cual considerás que este posteo del club debe ser revisado por un administrador."
+              : "Indicá el motivo por el cual considerás que esta reseña debe ser revisada por un administrador."}
           </p>
         </div>
 

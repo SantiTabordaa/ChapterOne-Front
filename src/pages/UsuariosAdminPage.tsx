@@ -17,13 +17,12 @@ import type { RolUsuario, Usuario } from "../entities/usuario";
 
 const ROLES_OPCIONES: { value: RolUsuario; label: string }[] = [
   { value: "user", label: "Lector" },
-  { value: "moderator", label: "Moderador" },
   { value: "admin", label: "Administrador" },
 ];
 
 function normalizeRol(rol?: string | null): RolUsuario {
   const r = (rol ?? "user").trim().toLowerCase();
-  if (r === "admin" || r === "moderator") return r;
+  if (r === "admin") return "admin";
   return "user";
 }
 

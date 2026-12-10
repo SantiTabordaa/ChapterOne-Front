@@ -1,6 +1,6 @@
 import type { Solicitud } from "./solicitud";
 
-export type RolUsuario = "user" | "admin" | "moderator";
+export type RolUsuario = "user" | "admin";
 
 export interface Usuario {
   idUsuario: number;

@@ -36,3 +36,7 @@ export async function desestimarDenunciaResena(
 ): Promise<Resena> {
   return apiPut<Resena>(`/resenas/${idResena}/desestimar-denuncia`, {});
 }
+
+export async function fetchResenasDenunciadas(): Promise<Resena[]> {
+  return apiGet<Resena[]>("/resenas/denunciadas");
+}

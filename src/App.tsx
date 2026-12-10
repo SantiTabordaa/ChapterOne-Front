@@ -17,6 +17,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ReadlistPage from "./pages/ReadlistPage";
 import PerfilPage from "./pages/PerfilPage";
 import UsuariosAdminPage from "./pages/UsuariosAdminPage";
+import ModeracionPage from "./pages/ModeracionPage";
 import {
   assetUrl,
   clearSession,
@@ -69,6 +70,7 @@ function App() {
           <NavLink to="/clubes">Clubes</NavLink>
           {token && <NavLink to="/mi-lista">Mi Lista</NavLink>}
           {isAdmin && <NavLink to="/usuarios">Usuarios</NavLink>}
+          {isAdmin && <NavLink to="/moderacion">Moderación</NavLink>}
         </div>
 
         {token ? (
@@ -121,6 +123,7 @@ function App() {
         <Route path="/perfil" element={<PerfilPage mode="view" />} />
         <Route path="/perfil/editar" element={<PerfilPage mode="edit" />} />
         <Route path="/usuarios" element={<UsuariosAdminPage />} />
+        <Route path="/moderacion" element={<ModeracionPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/password-recovery" element={<PasswordRecoveryPage />} />

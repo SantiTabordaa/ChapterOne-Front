@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getAuthToken } from "../api/client";
 import { fetchClubesListado } from "../api/club";
+import ClubFormModal from "../components/ClubFormModal";
 
 interface ClubListado {
   id_club: number;
@@ -12,6 +14,9 @@ interface ClubListado {
 }
 
 export default function ClubesPage() {
+  const navigate = useNavigate();
+  const isAuthenticated = Boolean(getAuthToken());
+
   const [clubs, setClubs] = useState<ClubListado[]>([]);
   const [filteredClubs, setFilteredClubs] = useState<ClubListado[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +24,7 @@ export default function ClubesPage() {
   const [searchName, setSearchName] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("");
   const [genres, setGenres] = useState<string[]>([]);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,13 +85,24 @@ export default function ClubesPage() {
               recomendaciones.
             </p>
           </div>
-          {!loading && !error && (
-            <span className="catalog-count-pill">
-              {filteredClubs.length === 1
-                ? "1 club"
-                : `${filteredClubs.length} clubes`}
-            </span>
-          )}
+          <div className="catalog-header-actions">
+            {!loading && !error && (
+              <span className="catalog-count-pill">
+                {filteredClubs.length === 1
+                  ? "1 club"
+                  : `${filteredClubs.length} clubes`}
+              </span>
+            )}
+            {isAuthenticated && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => setCreateModalOpen(true)}
+              >
+                + Crear club
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -160,6 +177,14 @@ export default function ClubesPage() {
           </>
         )}
       </section>
+
+      <ClubFormModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onSaved={(created) => {
+          navigate(`/clubes/${created.idClub}`);
+        }}
+      />
     </div>
   );
 }
