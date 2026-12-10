@@ -14,27 +14,44 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import PasswordRecoveryPage from "./pages/PasswordRecoveryPage";
 import ReadlistPage from "./pages/ReadlistPage";
-import { assetUrl, getAuthToken, isCurrentUserAdmin } from "./api/client";
+import PerfilPage from "./pages/PerfilPage";
+import UsuariosAdminPage from "./pages/UsuariosAdminPage";
+import {
+  assetUrl,
+  clearSession,
+  getAuthToken,
+  getCurrentProfilePhoto,
+  getCurrentUsername,
+  isCurrentUserAdmin,
+  SESSION_UPDATED_EVENT,
+} from "./api/client";
 
 function App() {
   const [token, setToken] = useState<string | null>(null);
   const [urlFotoPerfil, setUrlFotoPerfil] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
 
   useEffect(() => {
-    const activeToken = getAuthToken();
-    setToken(activeToken);
-    setIsAdmin(isCurrentUserAdmin());
-    if (!localStorage.getItem("token")) {
-      setUrlFotoPerfil(sessionStorage.getItem("urlFotoPerfil"));
-    } else {
-      setUrlFotoPerfil(localStorage.getItem("token") ? localStorage.getItem("urlFotoPerfil") : null);
-    }
+    const syncSessionState = () => {
+      const activeToken = getAuthToken();
+      setToken(activeToken);
+      setIsAdmin(isCurrentUserAdmin());
+      setUrlFotoPerfil(getCurrentProfilePhoto());
+      setUsername(getCurrentUsername());
+    };
+
+    syncSessionState();
+    window.addEventListener(SESSION_UPDATED_EVENT, syncSessionState);
+    window.addEventListener("storage", syncSessionState);
+    return () => {
+      window.removeEventListener(SESSION_UPDATED_EVENT, syncSessionState);
+      window.removeEventListener("storage", syncSessionState);
+    };
   }, []);
 
   const handleLogout = () => {
-    localStorage.clear();
-    sessionStorage.clear();
+    clearSession();
     window.location.href = "/login";
   };
 
@@ -50,34 +67,33 @@ function App() {
           <NavLink to="/generos">Generos</NavLink>
           <NavLink to="/clubes">Clubes</NavLink>
           {token && <NavLink to="/mi-lista">Mi Lista</NavLink>}
+          {isAdmin && <NavLink to="/usuarios">Usuarios</NavLink>}
         </div>
 
         {token ? (
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <div className="nav-user-actions">
             {isAdmin && (
               <span className="nav-admin-badge" title="Sesión de Administrador">
                 Admin
               </span>
             )}
-            <img
-              src={assetUrl(urlFotoPerfil) || "/logo.png"}
-              alt="Perfil del usuario"
-              style={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "50%",
-                objectFit: "cover",
-                border: "2px solid #ccc",
-              }}
-            />
+            <NavLink
+              to="/perfil"
+              className="nav-profile-link"
+              title="Ver y editar mi perfil"
+            >
+              <img
+                src={assetUrl(urlFotoPerfil) || "/logo.png"}
+                alt="Perfil del usuario"
+                className="nav-profile-avatar"
+              />
+              {username && (
+                <span className="nav-profile-username">{username}</span>
+              )}
+            </NavLink>
             <button
               onClick={handleLogout}
-              style={{
-                cursor: "pointer",
-                background: "none",
-                border: "none",
-                color: "var(--primary-color, #000)",
-              }}
+              className="nav-logout-btn"
             >
               Salir
             </button>
@@ -101,6 +117,9 @@ function App() {
         <Route path="/clubes/:id" element={<ClubDetalle />} />
         <Route path="/clubes/:id/solicitudes" element={<ClubSolicitudesPage />} />
         <Route path="/mi-lista" element={<ReadlistPage />} />
+        <Route path="/perfil" element={<PerfilPage mode="view" />} />
+        <Route path="/perfil/editar" element={<PerfilPage mode="edit" />} />
+        <Route path="/usuarios" element={<UsuariosAdminPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/password-recovery" element={<PasswordRecoveryPage />} />
