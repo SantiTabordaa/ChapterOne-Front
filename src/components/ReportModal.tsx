@@ -179,3 +179,44 @@ export function ConfirmModal({
     </div>
   );
 }
+
+interface AlertModalProps {
+  isOpen: boolean;
+  title?: string;
+  message: string;
+  buttonLabel?: string;
+  onClose: () => void;
+}
+
+export function AlertModal({
+  isOpen,
+  title = "Aviso",
+  message,
+  buttonLabel = "Entendido",
+  onClose,
+}: AlertModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="alertdialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <p className="eyebrow">Aviso</p>
+          <h3>{title}</h3>
+          <p className="modal-subtitle">{message}</p>
+        </div>
+
+        <div className="modal-actions">
+          <button type="button" className="primary" onClick={onClose}>
+            {buttonLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

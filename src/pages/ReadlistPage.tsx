@@ -7,6 +7,7 @@ import {
 } from "../api/lectura";
 import { fetchLibrosRecomendados } from "../api/libro";
 import { assetUrl, getAuthToken } from "../api/client";
+import { ConfirmModal } from "../components/ReportModal";
 import type { EstadoLectura, Lectura } from "../entities/lectura";
 import type { Libro } from "../entities/libro";
 
@@ -36,7 +37,12 @@ export default function ReadlistPage() {
   const [filtro, setFiltro] = useState<FiltroEstado>("todos");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [procesandoId, setProcesandoId] = useState<number | null>(null);
+  const [lecturaAEliminar, setLecturaAEliminar] = useState<{
+    idLectura: number;
+    titulo: string;
+  } | null>(null);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -87,6 +93,7 @@ export default function ReadlistPage() {
     nuevoEstado: EstadoLectura,
   ) => {
     setProcesandoId(idLectura);
+    setActionError(null);
     try {
       const actualizada = await actualizarEstadoLectura(idLectura, nuevoEstado);
       setLecturas((prev) =>
@@ -95,35 +102,37 @@ export default function ReadlistPage() {
         ),
       );
     } catch (err) {
-      alert(
+      setActionError(
         err instanceof Error
           ? err.message
-          : "No se pudo actualizar el estado de lectura",
+          : "No se pudo actualizar el estado de lectura.",
       );
     } finally {
       setProcesandoId(null);
     }
   };
 
-  const handleEliminar = async (idLectura: number, titulo: string) => {
-    if (!window.confirm(`¿Quitar "${titulo}" de tu lista de lectura?`)) {
-      return;
-    }
+  const handleConfirmarEliminar = async () => {
+    if (!lecturaAEliminar) return;
+    const { idLectura } = lecturaAEliminar;
     setProcesandoId(idLectura);
+    setActionError(null);
     try {
       await eliminarDeReadlist(idLectura);
       setLecturas((prev) =>
         prev.filter((item) => item.idLectura !== idLectura),
       );
+      setLecturaAEliminar(null);
       fetchLibrosRecomendados(3)
         .then(setRecomendados)
         .catch(() => {});
     } catch (err) {
-      alert(
+      setActionError(
         err instanceof Error
           ? err.message
-          : "No se pudo eliminar el libro de tu lista",
+          : "No se pudo eliminar el libro de tu lista.",
       );
+      setLecturaAEliminar(null);
     } finally {
       setProcesandoId(null);
     }
@@ -188,6 +197,12 @@ export default function ReadlistPage() {
             </button>
           </div>
         </div>
+
+        {actionError && (
+          <div className="feedback-error-banner" role="alert">
+            {actionError}
+          </div>
+        )}
 
         {loading ? (
           <p className="status-text">Cargando tu lista de lectura...</p>
@@ -302,7 +317,10 @@ export default function ReadlistPage() {
                         className="readlist-remove-btn"
                         disabled={deshabilitado}
                         onClick={() =>
-                          handleEliminar(lectura.idLectura, libro.titulo)
+                          setLecturaAEliminar({
+                            idLectura: lectura.idLectura,
+                            titulo: libro.titulo,
+                          })
                         }
                         title="Quitar de mi lista"
                       >
@@ -373,6 +391,23 @@ export default function ReadlistPage() {
           </div>
         )}
       </section>
+
+      <ConfirmModal
+        isOpen={lecturaAEliminar !== null}
+        title="Quitar libro de tu lista"
+        message={
+          lecturaAEliminar
+            ? `¿Seguro que querés quitar "${lecturaAEliminar.titulo}" de tu lista de lectura?`
+            : ""
+        }
+        confirmLabel="Quitar"
+        loading={
+          lecturaAEliminar !== null &&
+          procesandoId === lecturaAEliminar.idLectura
+        }
+        onClose={() => setLecturaAEliminar(null)}
+        onConfirm={handleConfirmarEliminar}
+      />
     </div>
   );
 }
