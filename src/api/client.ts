@@ -43,10 +43,7 @@ export function getAuthToken(): string | null {
     localStorage.getItem("token") || sessionStorage.getItem("token");
   if (!token) return null;
   if (isTokenExpired(token)) {
-    for (const key of SESSION_KEYS) {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    }
+    clearSession();
     return null;
   }
   return token;
@@ -131,15 +128,37 @@ export function syncCurrentUserSession(updates: {
 export function isCurrentUserAdmin(): boolean {
   const token = getAuthToken();
   if (!token) return false;
+  const payload = decodeJwtPayload(token);
   const storage = getActiveSessionStorage();
   const storedRol = storage?.getItem("rol");
-  const payload = decodeJwtPayload(token);
   const rawRol =
+    (typeof payload?.rol === "string" && payload.rol.trim() !== ""
+      ? payload.rol
+      : null) ||
     (storedRol && storedRol.trim() !== "" ? storedRol : null) ||
-    (typeof payload?.rol === "string" ? payload.rol : null) ||
     "";
   const normalized = rawRol.trim().toLowerCase();
   return normalized === "admin" || normalized === "role_admin";
+}
+
+const AUTH_PUBLIC_PATHS = [
+  "/login",
+  "/register",
+  "/password-recovery",
+  "/reset-password",
+];
+
+function handleUnauthorizedSession() {
+  clearSession();
+  if (typeof window !== "undefined") {
+    const currentPath = window.location.pathname;
+    const isOnAuthPage = AUTH_PUBLIC_PATHS.some((p) =>
+      currentPath.startsWith(p),
+    );
+    if (!isOnAuthPage) {
+      window.location.assign("/login");
+    }
+  }
 }
 
 function buildHeaders(extraHeaders?: Record<string, string>): Record<string, string> {
@@ -179,7 +198,11 @@ async function safeFetch(
 async function parseApiError(
   response: Response,
   fallback: string,
+  hadAuthHeader = false,
 ): Promise<ApiError> {
+  if (response.status === 401 && hadAuthHeader) {
+    handleUnauthorizedSession();
+  }
   try {
     const data = (await response.json()) as {
       message?: unknown;
@@ -204,36 +227,47 @@ async function parseApiError(
 }
 
 export async function apiGet<T>(path: string): Promise<T> {
-  const response = await safeFetch(`${API_BASE}${path}`, {
-    headers: buildHeaders(),
-  });
+  const headers = buildHeaders();
+  const response = await safeFetch(`${API_BASE}${path}`, { headers });
   if (!response.ok) {
-    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al pedir ${path}`,
+      Boolean(headers["Authorization"]),
+    );
   }
   return (await response.json()) as T;
 }
 
 export async function apiGetOptional<T>(path: string): Promise<T | null> {
-  const response = await safeFetch(`${API_BASE}${path}`, {
-    headers: buildHeaders(),
-  });
+  const headers = buildHeaders();
+  const response = await safeFetch(`${API_BASE}${path}`, { headers });
   if (response.status === 204 || response.status === 404) {
     return null;
   }
   if (!response.ok) {
-    throw await parseApiError(response, `HTTP ${response.status} al pedir ${path}`);
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al pedir ${path}`,
+      Boolean(headers["Authorization"]),
+    );
   }
   return (await response.json()) as T;
 }
 
 export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+  const headers = buildHeaders({ "Content-Type": "application/json" });
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: buildHeaders({ "Content-Type": "application/json" }),
+    headers,
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw await parseApiError(response, `HTTP ${response.status} al enviar ${path}`);
+    throw await parseApiError(
+      response,
+      `HTTP ${response.status} al enviar ${path}`,
+      Boolean(headers["Authorization"]),
+    );
   }
   return (await response.json()) as T;
 }
@@ -242,30 +276,34 @@ export async function apiPostFormData<T>(
   path: string,
   formData: FormData,
 ): Promise<T> {
+  const headers = buildHeaders();
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: buildHeaders(),
+    headers,
     body: formData,
   });
   if (!response.ok) {
     throw await parseApiError(
       response,
       `HTTP ${response.status} al subir archivo en ${path}`,
+      Boolean(headers["Authorization"]),
     );
   }
   return (await response.json()) as T;
 }
 
 export async function apiPut<T>(path: string, body: unknown): Promise<T> {
+  const headers = buildHeaders({ "Content-Type": "application/json" });
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "PUT",
-    headers: buildHeaders({ "Content-Type": "application/json" }),
+    headers,
     body: JSON.stringify(body),
   });
   if (!response.ok) {
     throw await parseApiError(
       response,
       `HTTP ${response.status} al actualizar ${path}`,
+      Boolean(headers["Authorization"]),
     );
   }
   return (await response.json()) as T;
@@ -273,31 +311,35 @@ export async function apiPut<T>(path: string, body: unknown): Promise<T> {
 
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   const hasBody = body !== undefined;
+  const headers = buildHeaders(
+    hasBody ? { "Content-Type": "application/json" } : undefined,
+  );
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "PATCH",
-    headers: buildHeaders(
-      hasBody ? { "Content-Type": "application/json" } : undefined,
-    ),
+    headers,
     body: hasBody ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
     throw await parseApiError(
       response,
       `HTTP ${response.status} al actualizar ${path}`,
+      Boolean(headers["Authorization"]),
     );
   }
   return (await response.json()) as T;
 }
 
 export async function apiDelete(path: string): Promise<void> {
+  const headers = buildHeaders();
   const response = await safeFetch(`${API_BASE}${path}`, {
     method: "DELETE",
-    headers: buildHeaders(),
+    headers,
   });
   if (!response.ok) {
     throw await parseApiError(
       response,
       `HTTP ${response.status} al eliminar ${path}`,
+      Boolean(headers["Authorization"]),
     );
   }
 }

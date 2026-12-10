@@ -878,7 +878,7 @@ export default function ClubDetalle() {
             </section>
           )}
 
-          {/* Posteos del club (solo visibles para Miembros y Administrador global) */}
+          {/* Posteos del club (visibles en clubes públicos; en clubes privados solo para Miembros y Administrador) */}
           {puedeVerPosteos && (
             <section id="posteos" className="club-posts-section">
               <div className="book-reviews-header">
@@ -1135,7 +1135,11 @@ export default function ClubDetalle() {
             <h2>Libro del mes</h2>
           </div>
 
-          {club.libroMes ? (
+          {!puedeVerContenido ? (
+            <div className="club-private-lock">
+              <p>🔒 Unite al club para ver el libro del mes.</p>
+            </div>
+          ) : club.libroMes ? (
             <article className="club-book-month-card">
               <Link
                 to={`/libros/${club.libroMes.idLibro}`}
@@ -1264,8 +1268,11 @@ export default function ClubDetalle() {
                   const esVos =
                     currentUserId != null &&
                     miembro.idUsuario === currentUserId;
+                  const esAdminDeEsteClub = Boolean(
+                    miembro.esAdminClub || miembro.esAdministradorClub,
+                  );
                   const puedeExpulsar =
-                    puedeGestionarMiembros && !miembro.esAdminClub && !esVos;
+                    puedeGestionarMiembros && !esAdminDeEsteClub && !esVos;
 
                   return (
                     <li key={miembro.idUsuario} className="club-member-item">
@@ -1278,7 +1285,7 @@ export default function ClubDetalle() {
                         <div className="club-member-info">
                           <div className="club-member-name-row">
                             <strong>{nombreMiembro}</strong>
-                            {miembro.esAdminClub && (
+                            {esAdminDeEsteClub && (
                               <span className="review-club-admin-badge">
                                 Administrador de club
                               </span>

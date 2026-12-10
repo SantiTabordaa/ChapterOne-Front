@@ -1,6 +1,8 @@
 import React, { useState } from "react";
+import { useLocation } from "react-router-dom";
 import ImageUploader from "./ImageUploader";
 import { LoginRequest, RegisterRequest } from "../api/auth.ts";
+import { clearSession } from "../api/client";
 import { jwtDecode, JwtPayload } from "jwt-decode";
 import "./AuthForm.css";
 
@@ -18,7 +20,25 @@ const passwordValida = (password: string): boolean => {
   return regex.test(password);
 };
 
+const resolveRedirectPath = (state: unknown): string => {
+  const from =
+    state && typeof state === "object" && "from" in state
+      ? (state as { from?: unknown }).from
+      : null;
+  if (
+    typeof from === "string" &&
+    from.startsWith("/") &&
+    !from.startsWith("//") &&
+    !from.startsWith("/login") &&
+    !from.startsWith("/register")
+  ) {
+    return from;
+  }
+  return "/";
+};
+
 const AuthForm: React.FC<AuthFormProps> = ({ type }) => {
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +51,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ type }) => {
 
   const guardarSesionYRedirigir = (token: string, persistir: boolean) => {
     const decodedData = jwtDecode<CustomJwtPayload>(token);
+    clearSession();
     const storage = persistir ? localStorage : sessionStorage;
     const foto =
       decodedData.urlFotoPerfil &&
@@ -47,7 +68,7 @@ const AuthForm: React.FC<AuthFormProps> = ({ type }) => {
     if (decodedData.rol) {
       storage.setItem("rol", decodedData.rol);
     }
-    window.location.href = "/";
+    window.location.href = resolveRedirectPath(location.state);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
