@@ -594,7 +594,7 @@ export default function HomePage() {
                               @{resena.username}
                             </span>
                           )}
-                          {resena.denunciada && (
+                          {isAdmin && resena.denunciada && (
                             <span className="review-reported-badge">
                               Denunciada
                             </span>
@@ -671,7 +671,7 @@ export default function HomePage() {
                           </button>
                         )}
 
-                        {isAuthenticated && !esMia && !resena.denunciada && (
+                        {isAuthenticated && !esMia && !(isAdmin && resena.denunciada) && (
                           <button
                             type="button"
                             className="review-action-btn report"
