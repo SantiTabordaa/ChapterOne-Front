@@ -732,11 +732,6 @@ export default function ClubDetalle() {
                 <>
                   <div className="club-actions-row">
                     {renderControlesMembresia()}
-                    {isAdminGlobal && !esAdminDelClub && (
-                      <span className="club-membership-badge status-admin">
-                        Permisos de Administrador
-                      </span>
-                    )}
                   </div>
 
                   {errorCargaSolicitud && (
