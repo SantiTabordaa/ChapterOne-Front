@@ -1,5 +1,27 @@
 const BACKEND_BASE = import.meta.env.VITE_API_URL || "http://localhost:8080";
 const API_BASE = `${BACKEND_BASE}/api`;
+const SESSION_KEYS = ["token", "urlFotoPerfil", "username", "uid", "rol"] as const;
+export const SESSION_UPDATED_EVENT = "chapterone:session-updated";
+
+function notifySessionUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SESSION_UPDATED_EVENT));
+  }
+}
+
+export function clearSession() {
+  for (const key of SESSION_KEYS) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+  notifySessionUpdated();
+}
+
+function getActiveSessionStorage(): Storage | null {
+  if (localStorage.getItem("token")) return localStorage;
+  if (sessionStorage.getItem("token")) return sessionStorage;
+  return null;
+}
 
 function isTokenExpired(token: string): boolean {
   try {
@@ -21,8 +43,10 @@ export function getAuthToken(): string | null {
     localStorage.getItem("token") || sessionStorage.getItem("token");
   if (!token) return null;
   if (isTokenExpired(token)) {
-    localStorage.removeItem("token");
-    sessionStorage.removeItem("token");
+    for (const key of SESSION_KEYS) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
     return null;
   }
   return token;
@@ -55,14 +79,64 @@ export function getCurrentUserId(): number | null {
   return null;
 }
 
+export function getCurrentUsername(): string | null {
+  const token = getAuthToken();
+  if (!token) return null;
+  const storage = getActiveSessionStorage();
+  const stored = storage?.getItem("username");
+  if (stored && stored.trim() !== "") return stored;
+  const payload = decodeJwtPayload(token);
+  return typeof payload?.sub === "string" && payload.sub.trim() !== ""
+    ? payload.sub
+    : null;
+}
+
+export function getCurrentProfilePhoto(): string | null {
+  const token = getAuthToken();
+  if (!token) return null;
+  const storage = getActiveSessionStorage();
+  const stored = storage?.getItem("urlFotoPerfil");
+  if (stored !== null && stored !== undefined) {
+    return stored && stored !== "noPhotoSelected" ? stored : null;
+  }
+  const payload = decodeJwtPayload(token);
+  const fromToken =
+    typeof payload?.urlFotoPerfil === "string" ? payload.urlFotoPerfil : null;
+  return fromToken && fromToken !== "noPhotoSelected" ? fromToken : null;
+}
+
+export function syncCurrentUserSession(updates: {
+  username?: string | null;
+  urlFotoPerfil?: string | null;
+  rol?: string | null;
+}) {
+  const storage = getActiveSessionStorage();
+  if (!storage) return;
+  if (updates.username !== undefined) {
+    storage.setItem("username", updates.username ?? "");
+  }
+  if (updates.urlFotoPerfil !== undefined) {
+    const foto =
+      updates.urlFotoPerfil && updates.urlFotoPerfil !== "noPhotoSelected"
+        ? updates.urlFotoPerfil
+        : "";
+    storage.setItem("urlFotoPerfil", foto);
+  }
+  if (updates.rol !== undefined && updates.rol) {
+    storage.setItem("rol", updates.rol);
+  }
+  notifySessionUpdated();
+}
+
 export function isCurrentUserAdmin(): boolean {
   const token = getAuthToken();
   if (!token) return false;
+  const storage = getActiveSessionStorage();
+  const storedRol = storage?.getItem("rol");
   const payload = decodeJwtPayload(token);
   const rawRol =
+    (storedRol && storedRol.trim() !== "" ? storedRol : null) ||
     (typeof payload?.rol === "string" ? payload.rol : null) ||
-    localStorage.getItem("rol") ||
-    sessionStorage.getItem("rol") ||
     "";
   const normalized = rawRol.trim().toLowerCase();
   return normalized === "admin" || normalized === "role_admin";
