@@ -81,12 +81,14 @@ export function ResenaCard({
       ? `${resena.nombreUsuario ?? ""} ${resena.apellidoUsuario ?? ""}`.trim()
       : resena.username || "Lector de ChapterOne";
 
-  const puedeEditar = Boolean((esMia || esAdminGlobal) && onEditar);
+  const puedeEditar = Boolean(esMia && onEditar);
   const puedeEliminar = Boolean((esMia || esAdminGlobal) && onEliminar);
   const puedeDesestimar = Boolean(
     esAdminGlobal && resena.denunciada && onDesestimarDenuncia,
   );
-  const puedeDenunciar = Boolean(!esMia && !resena.denunciada && onDenunciar);
+  const puedeDenunciar = Boolean(
+    !esMia && !(esAdminGlobal && resena.denunciada) && onDenunciar,
+  );
   const tieneAcciones =
     isLoggedIn &&
     !ocultarAcciones &&
@@ -112,7 +114,7 @@ export function ResenaCard({
                 <span className="review-club-admin-badge">{badgeExtra}</span>
               )}
               {esMia && <span className="review-own-badge">Tu reseña</span>}
-              {resena.denunciada && (
+              {esAdminGlobal && resena.denunciada && (
                 <span className="review-reported-badge">Denunciada</span>
               )}
             </div>
@@ -151,7 +153,7 @@ export function ResenaCard({
               onClick={() => onEditar(resena)}
               disabled={deshabilitarAcciones}
             >
-              {esMia ? "Editar reseña" : "Editar (Administrador)"}
+              Editar reseña
             </button>
           )}
 

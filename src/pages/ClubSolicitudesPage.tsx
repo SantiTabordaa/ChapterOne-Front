@@ -147,13 +147,12 @@ export default function ClubSolicitudesPage() {
           return;
         }
         setSolicitudes([]);
-        setErrorSolicitudes(
+        setErrorAcceso(
           err instanceof Error
             ? err.message
             : "No se pudieron cargar las solicitudes de ingreso pendientes.",
         );
-        setEstadoAcceso("authorized");
-        void cargarMiembros(idClub);
+        setEstadoAcceso("error");
         return;
       }
 

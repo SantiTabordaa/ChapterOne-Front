@@ -19,6 +19,11 @@ import PerfilPage from "./pages/PerfilPage";
 import UsuariosAdminPage from "./pages/UsuariosAdminPage";
 import ModeracionPage from "./pages/ModeracionPage";
 import {
+  AdminRoute,
+  GuestRoute,
+  ProtectedRoute,
+} from "./components/RouteGuards";
+import {
   assetUrl,
   clearSession,
   getAuthToken,
@@ -118,14 +123,22 @@ function App() {
         <Route path="/sagas" element={<SagasPage />} />
         <Route path="/clubes" element={<ClubesPage />} />
         <Route path="/clubes/:id" element={<ClubDetalle />} />
-        <Route path="/clubes/:id/solicitudes" element={<ClubSolicitudesPage />} />
-        <Route path="/mi-lista" element={<ReadlistPage />} />
-        <Route path="/perfil" element={<PerfilPage mode="view" />} />
-        <Route path="/perfil/editar" element={<PerfilPage mode="edit" />} />
-        <Route path="/usuarios" element={<UsuariosAdminPage />} />
-        <Route path="/moderacion" element={<ModeracionPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/clubes/:id/solicitudes" element={<ClubSolicitudesPage />} />
+          <Route path="/mi-lista" element={<ReadlistPage />} />
+          <Route path="/perfil" element={<PerfilPage mode="view" />} />
+          <Route path="/perfil/editar" element={<PerfilPage mode="edit" />} />
+          <Route path="/moderacion" element={<ModeracionPage />} />
+        </Route>
+
+        <Route element={<AdminRoute />}>
+          <Route path="/usuarios" element={<UsuariosAdminPage />} />
+        </Route>
+
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
         <Route path="/password-recovery" element={<PasswordRecoveryPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>

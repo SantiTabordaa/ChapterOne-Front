@@ -1010,8 +1010,8 @@ export default function ClubDetalle() {
             </section>
           )}
 
-          {/* Posteos del club (solo visibles para Miembros y Administrador global) */}
-          {puedeVerPosteos && (() => {
+          {/* Posteos del club (visibles en clubes públicos; en clubes privados solo para Miembros y Administrador) */}
+          {(() => {
             const posteosDenunciadosCount = puedeGestionarClub
               ? club.posteos.filter((p) => Boolean(p.denunciado)).length
               : 0;
@@ -1021,137 +1021,255 @@ export default function ClubDetalle() {
                 : club.posteos;
 
             return (
-            <section id="posteos" className="club-posts-section">
-              <div className="book-reviews-header">
-                <div>
-                  <p className="eyebrow">Conversación</p>
-                  <h2>Posteos ({club.posteos.length})</h2>
-                </div>
-                {puedeGestionarClub && posteosDenunciadosCount > 0 && (
-                  <div className="modal-reason-chips" style={{ margin: 0 }}>
-                    <button
-                      type="button"
-                      className={`modal-chip ${filtroPosteos === "todos" ? "active" : ""}`}
-                      onClick={() => setFiltroPosteos("todos")}
-                    >
-                      Todos ({club.posteos.length})
-                    </button>
-                    <button
-                      type="button"
-                      className={`modal-chip ${filtroPosteos === "denunciados" ? "active" : ""}`}
-                      onClick={() => setFiltroPosteos("denunciados")}
-                    >
-                      Denunciados ({posteosDenunciadosCount})
-                    </button>
-                  </div>
-                )}
+          <section id="posteos" className="club-posts-section">
+            <div className="book-reviews-header">
+              <div>
+                <p className="eyebrow">Conversación</p>
+                <h2>
+                  Posteos{puedeVerPosteos ? ` (${club.posteos.length})` : ""}
+                </h2>
               </div>
-
-              {esMiembroEfectivo && (
-                <form className="club-post-form" onSubmit={handleCrearPosteo}>
-                  <label htmlFor="nuevo-posteo-textarea" className="club-post-form-label">
-                    Publicar en el club
-                  </label>
-                  <textarea
-                    id="nuevo-posteo-textarea"
-                    className="review-textarea"
-                    rows={3}
-                    maxLength={500}
-                    placeholder="Compartí una opinión, pregunta o comentario con los miembros del club..."
-                    value={contenidoPosteo}
-                    onChange={(e) => {
-                      setContenidoPosteo(e.target.value);
-                      if (errorPosteo) setErrorPosteo(null);
-                      if (mensajePosteo) setMensajePosteo(null);
-                    }}
-                    disabled={enviandoPosteo}
-                  />
-                  <div className="club-post-form-footer">
-                    <span className="club-post-char-count">
-                      {contenidoPosteo.length}/500
-                    </span>
-                    <button
-                      type="submit"
-                      className="primary"
-                      disabled={enviandoPosteo || contenidoPosteo.trim().length === 0}
-                    >
-                      {enviandoPosteo ? "Publicando..." : "Publicar posteo"}
-                    </button>
-                  </div>
-                  {mensajePosteo && (
-                    <p className="review-feedback success">{mensajePosteo}</p>
-                  )}
-                  {errorPosteo && (
-                    <p className="review-feedback error">{errorPosteo}</p>
-                  )}
-                </form>
-              )}
-
-              {!esMiembroEfectivo && mensajePosteo && (
-                <p className="review-feedback success">{mensajePosteo}</p>
-              )}
-              {!esMiembroEfectivo && errorPosteo && (
-                <p className="review-feedback error">{errorPosteo}</p>
-              )}
-
-              {posteosVisibles.length === 0 ? (
-                <div className="review-empty">
-                  <p>
-                    {filtroPosteos === "denunciados"
-                      ? "No hay posteos denunciados en este club."
-                      : "Este club aún no tiene posteos."}
-                  </p>
+              {puedeVerPosteos && puedeGestionarClub && posteosDenunciadosCount > 0 && (
+                <div className="modal-reason-chips" style={{ margin: 0 }}>
+                  <button
+                    type="button"
+                    className={`modal-chip ${filtroPosteos === "todos" ? "active" : ""}`}
+                    onClick={() => setFiltroPosteos("todos")}
+                  >
+                    Todos ({club.posteos.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`modal-chip ${filtroPosteos === "denunciados" ? "active" : ""}`}
+                    onClick={() => setFiltroPosteos("denunciados")}
+                  >
+                    Denunciados ({posteosDenunciadosCount})
+                  </button>
                 </div>
-              ) : (
-                <div className="club-posts-list">
-                  {posteosVisibles.map((post) => {
-                    const autorNombre = nombreUsuarioResumen(post.usuario);
-                    const esMio =
-                      currentUserId != null &&
-                      post.usuario?.idUsuario === currentUserId;
-                    const esAutorAdminClub =
-                      club.admin?.idUsuario != null &&
-                      post.usuario?.idUsuario === club.admin.idUsuario;
-                    const puedeEditarPost = isLoggedIn && esMio;
-                    const puedeEliminarPost =
-                      isLoggedIn && (esMio || esAdminDelClub || isAdminGlobal);
-                    const puedeDenunciarPost =
-                      isLoggedIn &&
-                      esMiembroEfectivo &&
-                      !esMio &&
-                      !post.denunciado;
-                    const esPosteoDenunciadoVisible =
-                      puedeGestionarClub && Boolean(post.denunciado);
-                    const estaEditando = editandoPosteoId === post.idPosteo;
+              )}
+            </div>
 
-                    return (
-                      <article
-                        key={post.idPosteo}
-                        className={`club-post-card ${esMio ? "review-card-own" : ""} ${esPosteoDenunciadoVisible ? "review-card-reported" : ""}`}
+            {!puedeVerPosteos ? (
+              <div className="club-private-lock">
+                <p>
+                  🔒 Este es un club privado. Unite al club para ver los posteos
+                  de sus miembros.
+                </p>
+              </div>
+            ) : (
+              <>
+                {esMiembroEfectivo ? (
+                  <form className="club-post-form" onSubmit={handleCrearPosteo}>
+                    <label htmlFor="nuevo-posteo-textarea" className="club-post-form-label">
+                      Publicar en el club
+                    </label>
+                    <textarea
+                      id="nuevo-posteo-textarea"
+                      className="review-textarea"
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Compartí una opinión, pregunta o comentario con los miembros del club..."
+                      value={contenidoPosteo}
+                      onChange={(e) => {
+                        setContenidoPosteo(e.target.value);
+                        if (errorPosteo) setErrorPosteo(null);
+                        if (mensajePosteo) setMensajePosteo(null);
+                      }}
+                      disabled={enviandoPosteo}
+                    />
+                    <div className="club-post-form-footer">
+                      <span className="club-post-char-count">
+                        {contenidoPosteo.length}/500
+                      </span>
+                      <button
+                        type="submit"
+                        className="primary"
+                        disabled={enviandoPosteo || contenidoPosteo.trim().length === 0}
                       >
-                        <div className="club-post-header">
-                          <div className="review-author">
-                            <UserAvatar
-                              name={autorNombre}
-                              urlFotoPerfil={post.usuario?.urlFotoPerfil}
-                            />
-                            <div>
-                              <div className="review-author-name">
-                                <strong>{autorNombre}</strong>
-                                {post.usuario?.username && (
-                                  <span className="review-username">
-                                    @{post.usuario.username}
-                                  </span>
+                        {enviandoPosteo ? "Publicando..." : "Publicar posteo"}
+                      </button>
+                    </div>
+                    {mensajePosteo && (
+                      <p className="review-feedback success">{mensajePosteo}</p>
+                    )}
+                    {errorPosteo && (
+                      <p className="review-feedback error">{errorPosteo}</p>
+                    )}
+                  </form>
+                ) : (
+                  !esPrivado && (
+                    <div className="review-login-prompt club-posts-join-prompt">
+                      <p>
+                        {isLoggedIn
+                          ? "Unite al club para publicar posteos."
+                          : "Iniciá sesión y unite al club para publicar posteos."}
+                      </p>
+                      {isLoggedIn ? (
+                        <button
+                          type="button"
+                          className="primary"
+                          disabled={enviandoSolicitud || cargandoSolicitud}
+                          onClick={() => void handleSolicitarIngreso()}
+                        >
+                          {enviandoSolicitud ? "Uniéndote..." : "Unirme al club"}
+                        </button>
+                      ) : (
+                        <Link
+                          to="/login"
+                          state={{ from: `/clubes/${club.idClub}#posteos` }}
+                          className="primary"
+                        >
+                          Iniciar sesión
+                        </Link>
+                      )}
+                    </div>
+                  )
+                )}
+
+                {!esMiembroEfectivo && mensajePosteo && (
+                  <p className="review-feedback success">{mensajePosteo}</p>
+                )}
+                {!esMiembroEfectivo && errorPosteo && (
+                  <p className="review-feedback error">{errorPosteo}</p>
+                )}
+
+                {posteosVisibles.length === 0 ? (
+                  <div className="review-empty">
+                    <p>
+                      {filtroPosteos === "denunciados"
+                        ? "No hay posteos denunciados en este club."
+                        : "Este club aún no tiene posteos."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="club-posts-list">
+                    {posteosVisibles.map((post) => {
+                      const autorNombre = nombreUsuarioResumen(post.usuario);
+                      const esMio =
+                        currentUserId != null &&
+                        post.usuario?.idUsuario === currentUserId;
+                      const esAutorAdminClub =
+                        club.admin?.idUsuario != null &&
+                        post.usuario?.idUsuario === club.admin.idUsuario;
+                      const puedeEditarPost = isLoggedIn && esMio;
+                      const puedeEliminarPost =
+                        isLoggedIn && (esMio || esAdminDelClub || isAdminGlobal);
+                      const puedeDenunciarPost =
+                        isLoggedIn &&
+                        esMiembroEfectivo &&
+                        !esMio &&
+                        !post.denunciado;
+                      const esPosteoDenunciadoVisible =
+                        puedeGestionarClub && Boolean(post.denunciado);
+                      const estaEditando = editandoPosteoId === post.idPosteo;
+
+                      return (
+                        <article
+                          key={post.idPosteo}
+                          className={`club-post-card ${esMio ? "review-card-own" : ""} ${esPosteoDenunciadoVisible ? "review-card-reported" : ""}`}
+                        >
+                          <div className="club-post-header">
+                            <div className="review-author">
+                              <UserAvatar
+                                name={autorNombre}
+                                urlFotoPerfil={post.usuario?.urlFotoPerfil}
+                              />
+                              <div>
+                                <div className="review-author-name">
+                                  <strong>{autorNombre}</strong>
+                                  {post.usuario?.username && (
+                                    <span className="review-username">
+                                      @{post.usuario.username}
+                                    </span>
+                                  )}
+                                  {esAutorAdminClub && (
+                                    <span className="review-club-admin-badge">
+                                      Administrador de club
+                                    </span>
+                                  )}
+                                  {esMio && (
+                                    <span className="review-own-badge">
+                                      Tu posteo
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="review-date">
+                                  {new Date(
+                                    post.fechaHoraCreacion,
+                                  ).toLocaleDateString("es-AR", {
+                                    year: "numeric",
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              </div>
+                            </div>
+
+                            {(puedeEditarPost || puedeEliminarPost) && (
+                              <div className="club-post-header-actions">
+                                {puedeEditarPost && !estaEditando && (
+                                  <button
+                                    type="button"
+                                    className="club-post-icon-btn"
+                                    aria-label="Editar mi posteo"
+                                    title="Editar posteo"
+                                    onClick={() =>
+                                      handleIniciarEdicionPosteo(
+                                        post.idPosteo,
+                                        post.contenido,
+                                      )
+                                    }
+                                    disabled={
+                                      eliminandoPosteo || guardandoEdicionPosteo
+                                    }
+                                  >
+                                    <svg
+                                      viewBox="0 0 24 24"
+                                      width="17"
+                                      height="17"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M12 20h9" />
+                                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                    </svg>
+                                  </button>
                                 )}
-                                {esAutorAdminClub && (
-                                  <span className="review-club-admin-badge">
-                                    Administrador de club
-                                  </span>
-                                )}
-                                {esMio && (
-                                  <span className="review-own-badge">
-                                    Tu posteo
-                                  </span>
+
+                                {puedeEliminarPost && (
+                                  <button
+                                    type="button"
+                                    className="club-post-icon-btn danger"
+                                    aria-label={
+                                      esMio
+                                        ? "Eliminar mi posteo"
+                                        : "Eliminar posteo"
+                                    }
+                                    title={
+                                      esMio
+                                        ? "Eliminar posteo"
+                                        : esAdminDelClub
+                                          ? "Eliminar posteo (Administrador de club)"
+                                          : "Eliminar posteo (Administrador)"
+                                    }
+                                    onClick={() =>
+                                      setPosteoAEliminar({
+                                        idPosteo: post.idPosteo,
+                                        esMio,
+                                      })
+                                    }
+                                    disabled={
+                                      eliminandoPosteo || guardandoEdicionPosteo
+                                    }
+                                  >
+                                    <TrashIcon />
+                                  </button>
                                 )}
                                 {esPosteoDenunciadoVisible && (
                                   <span className="review-reported-badge">
@@ -1159,133 +1277,54 @@ export default function ClubDetalle() {
                                   </span>
                                 )}
                               </div>
-                              <span className="review-date">
-                                {new Date(
-                                  post.fechaHoraCreacion,
-                                ).toLocaleDateString("es-AR", {
-                                  year: "numeric",
-                                  month: "short",
-                                  day: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
-                            </div>
+                            )}
                           </div>
 
-                          {(puedeEditarPost || puedeEliminarPost) && (
-                            <div className="club-post-header-actions">
-                              {puedeEditarPost && !estaEditando && (
-                                <button
-                                  type="button"
-                                  className="club-post-icon-btn"
-                                  aria-label="Editar mi posteo"
-                                  title="Editar posteo"
-                                  onClick={() =>
-                                    handleIniciarEdicionPosteo(
-                                      post.idPosteo,
-                                      post.contenido,
-                                    )
-                                  }
-                                  disabled={
-                                    eliminandoPosteo || guardandoEdicionPosteo
-                                  }
-                                >
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    width="17"
-                                    height="17"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <path d="M12 20h9" />
-                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                                  </svg>
-                                </button>
-                              )}
-
-                              {puedeEliminarPost && (
-                                <button
-                                  type="button"
-                                  className="club-post-icon-btn danger"
-                                  aria-label={
-                                    esMio
-                                      ? "Eliminar mi posteo"
-                                      : "Eliminar posteo"
-                                  }
-                                  title={
-                                    esMio
-                                      ? "Eliminar posteo"
-                                      : esAdminDelClub
-                                        ? "Eliminar posteo (Administrador de club)"
-                                        : "Eliminar posteo (Administrador)"
-                                  }
-                                  onClick={() =>
-                                    setPosteoAEliminar({
-                                      idPosteo: post.idPosteo,
-                                      esMio,
-                                    })
-                                  }
-                                  disabled={
-                                    eliminandoPosteo || guardandoEdicionPosteo
-                                  }
-                                >
-                                  <TrashIcon />
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {estaEditando ? (
-                          <form
-                            className="club-post-edit-form"
-                            onSubmit={(e) =>
-                              void handleGuardarEdicionPosteo(e, post.idPosteo)
-                            }
-                          >
-                            <textarea
-                              className="review-textarea"
-                              rows={3}
-                              maxLength={500}
-                              value={contenidoEdicionPosteo}
-                              onChange={(e) =>
-                                setContenidoEdicionPosteo(e.target.value)
+                          {estaEditando ? (
+                            <form
+                              className="club-post-edit-form"
+                              onSubmit={(e) =>
+                                void handleGuardarEdicionPosteo(e, post.idPosteo)
                               }
-                              disabled={guardandoEdicionPosteo}
-                              aria-label="Editar contenido del posteo"
-                            />
-                            <div className="club-post-form-footer">
-                              <span className="club-post-char-count">
-                                {contenidoEdicionPosteo.length}/500
-                              </span>
-                              <div className="club-post-edit-actions">
-                                <button
-                                  type="button"
-                                  className="ghost"
-                                  onClick={handleCancelarEdicionPosteo}
-                                  disabled={guardandoEdicionPosteo}
-                                >
-                                  Cancelar
-                                </button>
-                                <button
-                                  type="submit"
-                                  className="primary"
-                                  disabled={
-                                    guardandoEdicionPosteo ||
-                                    contenidoEdicionPosteo.trim().length === 0
-                                  }
-                                >
-                                  {guardandoEdicionPosteo
-                                    ? "Guardando..."
-                                    : "Guardar"}
-                                </button>
+                            >
+                              <textarea
+                                className="review-textarea"
+                                rows={3}
+                                maxLength={500}
+                                value={contenidoEdicionPosteo}
+                                onChange={(e) =>
+                                  setContenidoEdicionPosteo(e.target.value)
+                                }
+                                disabled={guardandoEdicionPosteo}
+                                aria-label="Editar contenido del posteo"
+                              />
+                              <div className="club-post-form-footer">
+                                <span className="club-post-char-count">
+                                  {contenidoEdicionPosteo.length}/500
+                                </span>
+                                <div className="club-post-edit-actions">
+                                  <button
+                                    type="button"
+                                    className="ghost"
+                                    onClick={handleCancelarEdicionPosteo}
+                                    disabled={guardandoEdicionPosteo}
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    type="submit"
+                                    className="primary"
+                                    disabled={
+                                      guardandoEdicionPosteo ||
+                                      contenidoEdicionPosteo.trim().length === 0
+                                    }
+                                  >
+                                    {guardandoEdicionPosteo
+                                      ? "Guardando..."
+                                      : "Guardar"}
+                                  </button>
+                                </div>
                               </div>
-                            </div>
                           </form>
                         ) : (
                           <p className="club-post-content">{post.contenido}</p>
@@ -1335,7 +1374,9 @@ export default function ClubDetalle() {
                   })}
                 </div>
               )}
-            </section>
+              </>
+            )}
+          </section>
             );
           })()}
         </div>
@@ -1355,7 +1396,11 @@ export default function ClubDetalle() {
             </h2>
           </div>
 
-          {club.libroMes ? (
+          {!puedeVerContenido ? (
+            <div className="club-private-lock">
+              <p>🔒 Unite al club para ver el libro del mes.</p>
+            </div>
+          ) : club.libroMes ? (
             <article className="club-book-month-card">
               <Link
                 to={`/libros/${club.libroMes.idLibro}`}
@@ -1503,8 +1548,11 @@ export default function ClubDetalle() {
                   const esVos =
                     currentUserId != null &&
                     miembro.idUsuario === currentUserId;
+                  const esAdminDeEsteClub = Boolean(
+                    miembro.esAdminClub || miembro.esAdministradorClub,
+                  );
                   const puedeExpulsar =
-                    puedeGestionarMiembros && !miembro.esAdminClub && !esVos;
+                    puedeGestionarMiembros && !esAdminDeEsteClub && !esVos;
 
                   return (
                     <li key={miembro.idUsuario} className="club-member-item">
@@ -1517,7 +1565,7 @@ export default function ClubDetalle() {
                         <div className="club-member-info">
                           <div className="club-member-name-row">
                             <strong>{nombreMiembro}</strong>
-                            {miembro.esAdminClub && (
+                            {esAdminDeEsteClub && (
                               <span className="review-club-admin-badge">
                                 Administrador de club
                               </span>
