@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ApiError,
   assetUrl,
@@ -11,10 +11,14 @@ import {
 import {
   actualizarPosteoClub,
   crearPosteoClub,
+  denunciarPosteoClub,
+  desestimarDenunciaPosteoClub,
+  eliminarClub,
   eliminarMiembroClub,
   eliminarPosteoClub,
   fetchClubById,
   fetchResenasLibroMesClub,
+  formatMesAnioNombre,
 } from "../api/club";
 import {
   denunciarResena,
@@ -27,13 +31,19 @@ import {
   fetchSolicitudesPendientesPorClub,
 } from "../api/solicitud";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
+import ClubFormModal from "../components/ClubFormModal";
+import LibroMesModal from "../components/LibroMesModal";
 import { TrashIcon, UserAvatar } from "../components/UiIcons";
 import {
   ordenarResenas,
   ResenaCard,
   type OrdenResenas,
 } from "../components/ResenaCard";
-import type { ClubDetalleDTO, MiembroClub } from "../entities/club";
+import type {
+  ClubDetalleDTO,
+  MiembroClub,
+  PosteoClubResumen,
+} from "../entities/club";
 import type { Resena } from "../entities/resena";
 import type { SolicitudClub } from "../entities/solicitud";
 
@@ -80,8 +90,13 @@ function nombreUsuarioResumen(
 
 export default function ClubDetalle() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
 
   const [club, setClub] = useState<ClubDetalleDTO | null>(null);
+  const [editClubModalOpen, setEditClubModalOpen] = useState(false);
+  const [libroMesModalOpen, setLibroMesModalOpen] = useState(false);
+  const [confirmarEliminarClub, setConfirmarEliminarClub] = useState(false);
+  const [eliminandoClub, setEliminandoClub] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,6 +139,12 @@ export default function ClubDetalle() {
     esMio: boolean;
   } | null>(null);
   const [eliminandoPosteo, setEliminandoPosteo] = useState(false);
+  const [posteoADenunciar, setPosteoADenunciar] =
+    useState<PosteoClubResumen | null>(null);
+  const [enviandoAccionPosteo, setEnviandoAccionPosteo] = useState(false);
+  const [filtroPosteos, setFiltroPosteos] = useState<"todos" | "denunciados">(
+    "todos",
+  );
   const [editandoPosteoId, setEditandoPosteoId] = useState<number | null>(null);
   const [contenidoEdicionPosteo, setContenidoEdicionPosteo] = useState("");
   const [guardandoEdicionPosteo, setGuardandoEdicionPosteo] = useState(false);
@@ -592,6 +613,96 @@ export default function ClubDetalle() {
     Boolean(club.puedeVerPosteos) || esMiembroEfectivo || isAdminGlobal;
   const puedeGestionarMiembros =
     Boolean(club.puedeGestionar) || esAdminDelClub || isAdminGlobal;
+  const puedeGestionarClub = puedeGestionarMiembros;
+  const mesLibroNombre = formatMesAnioNombre(club.mesAnio);
+
+  const confirmarDenunciaPosteo = async (motivo: string) => {
+    if (!posteoADenunciar || !club) return;
+    setEnviandoAccionPosteo(true);
+    setErrorPosteo(null);
+    setMensajePosteo(null);
+    try {
+      const actualizado = await denunciarPosteoClub(
+        posteoADenunciar.idPosteo,
+        motivo,
+      );
+      setClub((prev) =>
+        prev
+          ? {
+              ...prev,
+              posteos: prev.posteos.map((p) =>
+                p.idPosteo === posteoADenunciar.idPosteo
+                  ? {
+                      ...p,
+                      denunciado: actualizado.denunciado ?? true,
+                      motivoDenuncia:
+                        actualizado.motivoDenuncia ?? p.motivoDenuncia,
+                    }
+                  : p,
+              ),
+            }
+          : prev,
+      );
+      setPosteoADenunciar(null);
+      setMensajePosteo(
+        "El posteo fue denunciado y será revisado por un administrador.",
+      );
+    } catch (err) {
+      setErrorPosteo(
+        err instanceof Error
+          ? err.message
+          : "No se pudo denunciar el posteo.",
+      );
+    } finally {
+      setEnviandoAccionPosteo(false);
+    }
+  };
+
+  const handleDesestimarDenunciaPosteo = async (idPosteo: number) => {
+    setEnviandoAccionPosteo(true);
+    setErrorPosteo(null);
+    setMensajePosteo(null);
+    try {
+      await desestimarDenunciaPosteoClub(idPosteo);
+      setClub((prev) =>
+        prev
+          ? {
+              ...prev,
+              posteos: prev.posteos.map((p) =>
+                p.idPosteo === idPosteo
+                  ? { ...p, denunciado: false, motivoDenuncia: null }
+                  : p,
+              ),
+            }
+          : prev,
+      );
+      setMensajePosteo("La denuncia sobre el posteo fue desestimada.");
+    } catch (err) {
+      setErrorPosteo(
+        err instanceof Error
+          ? err.message
+          : "No se pudo desestimar la denuncia del posteo.",
+      );
+    } finally {
+      setEnviandoAccionPosteo(false);
+    }
+  };
+
+  const confirmarEliminacionClub = async () => {
+    setEliminandoClub(true);
+    try {
+      await eliminarClub(club.idClub);
+      setConfirmarEliminarClub(false);
+      navigate("/clubes");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "No se pudo eliminar el club.",
+      );
+      setConfirmarEliminarClub(false);
+    } finally {
+      setEliminandoClub(false);
+    }
+  };
 
   const tieneMiResena = Boolean(
     currentUserId != null &&
@@ -772,6 +883,27 @@ export default function ClubDetalle() {
                       : ""}
                   </Link>
                 )}
+                {puedeGestionarClub && (
+                  <>
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => setEditClubModalOpen(true)}
+                    >
+                      Editar club
+                    </button>
+                    <Link
+                      to={
+                        isAdminGlobal
+                          ? "/moderacion"
+                          : `/moderacion?clubId=${club.idClub}`
+                      }
+                      className="ghost"
+                    >
+                      Moderación
+                    </Link>
+                  </>
+                )}
                 <button
                   type="button"
                   className="ghost"
@@ -874,6 +1006,16 @@ export default function ClubDetalle() {
           )}
 
           {/* Posteos del club (visibles en clubes públicos; en clubes privados solo para Miembros y Administrador) */}
+          {(() => {
+            const posteosDenunciadosCount = puedeGestionarClub
+              ? club.posteos.filter((p) => Boolean(p.denunciado)).length
+              : 0;
+            const posteosVisibles =
+              puedeGestionarClub && filtroPosteos === "denunciados"
+                ? club.posteos.filter((p) => Boolean(p.denunciado))
+                : club.posteos;
+
+            return (
           <section id="posteos" className="club-posts-section">
             <div className="book-reviews-header">
               <div>
@@ -882,6 +1024,24 @@ export default function ClubDetalle() {
                   Posteos{puedeVerPosteos ? ` (${club.posteos.length})` : ""}
                 </h2>
               </div>
+              {puedeVerPosteos && puedeGestionarClub && posteosDenunciadosCount > 0 && (
+                <div className="modal-reason-chips" style={{ margin: 0 }}>
+                  <button
+                    type="button"
+                    className={`modal-chip ${filtroPosteos === "todos" ? "active" : ""}`}
+                    onClick={() => setFiltroPosteos("todos")}
+                  >
+                    Todos ({club.posteos.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`modal-chip ${filtroPosteos === "denunciados" ? "active" : ""}`}
+                    onClick={() => setFiltroPosteos("denunciados")}
+                  >
+                    Denunciados ({posteosDenunciadosCount})
+                  </button>
+                </div>
+              )}
             </div>
 
             {!puedeVerPosteos ? (
@@ -968,13 +1128,17 @@ export default function ClubDetalle() {
                   <p className="review-feedback error">{errorPosteo}</p>
                 )}
 
-                {club.posteos.length === 0 ? (
+                {posteosVisibles.length === 0 ? (
                   <div className="review-empty">
-                    <p>Este club aún no tiene posteos.</p>
+                    <p>
+                      {filtroPosteos === "denunciados"
+                        ? "No hay posteos denunciados en este club."
+                        : "Este club aún no tiene posteos."}
+                    </p>
                   </div>
                 ) : (
                   <div className="club-posts-list">
-                    {club.posteos.map((post) => {
+                    {posteosVisibles.map((post) => {
                       const autorNombre = nombreUsuarioResumen(post.usuario);
                       const esMio =
                         currentUserId != null &&
@@ -985,12 +1149,19 @@ export default function ClubDetalle() {
                       const puedeEditarPost = isLoggedIn && esMio;
                       const puedeEliminarPost =
                         isLoggedIn && (esMio || esAdminDelClub || isAdminGlobal);
+                      const puedeDenunciarPost =
+                        isLoggedIn &&
+                        esMiembroEfectivo &&
+                        !esMio &&
+                        !post.denunciado;
+                      const esPosteoDenunciadoVisible =
+                        puedeGestionarClub && Boolean(post.denunciado);
                       const estaEditando = editandoPosteoId === post.idPosteo;
 
                       return (
                         <article
                           key={post.idPosteo}
-                          className={`club-post-card ${esMio ? "review-card-own" : ""}`}
+                          className={`club-post-card ${esMio ? "review-card-own" : ""} ${esPosteoDenunciadoVisible ? "review-card-reported" : ""}`}
                         >
                           <div className="club-post-header">
                             <div className="review-author">
@@ -1095,6 +1266,11 @@ export default function ClubDetalle() {
                                     <TrashIcon />
                                   </button>
                                 )}
+                                {esPosteoDenunciadoVisible && (
+                                  <span className="review-reported-badge">
+                                    Denunciado
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>
@@ -1144,18 +1320,60 @@ export default function ClubDetalle() {
                                   </button>
                                 </div>
                               </div>
-                            </form>
-                          ) : (
-                            <p className="club-post-content">{post.contenido}</p>
+                          </form>
+                        ) : (
+                          <p className="club-post-content">{post.contenido}</p>
+                        )}
+
+                        {esPosteoDenunciadoVisible && post.motivoDenuncia && (
+                          <div className="review-report-banner">
+                            <strong>Motivo de denuncia:</strong>{" "}
+                            {post.motivoDenuncia}
+                          </div>
+                        )}
+
+                        {!estaEditando &&
+                          (puedeDenunciarPost || esPosteoDenunciadoVisible) && (
+                            <div
+                              className="review-actions"
+                              style={{ marginTop: "8px" }}
+                            >
+                              {esPosteoDenunciadoVisible && (
+                                <button
+                                  type="button"
+                                  className="review-action-btn"
+                                  onClick={() =>
+                                    void handleDesestimarDenunciaPosteo(
+                                      post.idPosteo,
+                                    )
+                                  }
+                                  disabled={enviandoAccionPosteo}
+                                >
+                                  Desestimar denuncia
+                                </button>
+                              )}
+                              {puedeDenunciarPost && (
+                                <button
+                                  type="button"
+                                  className="review-action-btn review-report-btn"
+                                  onClick={() => setPosteoADenunciar(post)}
+                                  disabled={enviandoAccionPosteo}
+                                >
+                                  Denunciar
+                                </button>
+                              )}
+                            </div>
                           )}
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
               </>
             )}
           </section>
+            );
+          })()}
         </div>
 
         {/* Columna derecha: Libro del mes */}
@@ -1166,7 +1384,11 @@ export default function ClubDetalle() {
                 ? `Lectura de ${formatearMesAnio(club.mesAnio)}`
                 : "Lectura actual"}
             </p>
-            <h2>Libro del mes</h2>
+            <h2>
+              {mesLibroNombre
+                ? `Libro del mes (${mesLibroNombre})`
+                : "Libro del mes"}
+            </h2>
           </div>
 
           {!puedeVerContenido ? (
@@ -1264,12 +1486,31 @@ export default function ClubDetalle() {
                   >
                     Ver libro
                   </Link>
+                  {puedeGestionarClub && (
+                    <button
+                      type="button"
+                      className="ghost"
+                      onClick={() => setLibroMesModalOpen(true)}
+                    >
+                      Cambiar libro del mes
+                    </button>
+                  )}
                 </div>
               </div>
             </article>
           ) : (
             <div className="review-empty">
               <p>Este club todavía no tiene un libro del mes asignado.</p>
+              {puedeGestionarClub && (
+                <button
+                  type="button"
+                  className="primary"
+                  style={{ marginTop: "10px" }}
+                  onClick={() => setLibroMesModalOpen(true)}
+                >
+                  Elegir libro del mes
+                </button>
+              )}
             </div>
           )}
 
@@ -1359,10 +1600,20 @@ export default function ClubDetalle() {
 
       <ReportModal
         key={resenaADenunciar?.idResena ?? "closed"}
+        targetType="resena"
         isOpen={resenaADenunciar != null}
         loading={enviandoAccionResena}
         onClose={() => setResenaADenunciar(null)}
         onConfirm={confirmarDenunciaResena}
+      />
+
+      <ReportModal
+        key={posteoADenunciar ? `post-${posteoADenunciar.idPosteo}` : "post-closed"}
+        targetType="posteo"
+        isOpen={posteoADenunciar != null}
+        loading={enviandoAccionPosteo}
+        onClose={() => setPosteoADenunciar(null)}
+        onConfirm={confirmarDenunciaPosteo}
       />
 
       <ConfirmModal
@@ -1407,6 +1658,44 @@ export default function ClubDetalle() {
         loading={eliminandoMiembro}
         onClose={() => setConfirmarAbandono(false)}
         onConfirm={confirmarAbandonarClub}
+      />
+
+      <ConfirmModal
+        isOpen={confirmarEliminarClub}
+        title="Eliminar club"
+        message={`¿Seguro que querés eliminar el club "${club.nombreClub}"? Esta acción no se puede deshacer.`}
+        loading={eliminandoClub}
+        onClose={() => setConfirmarEliminarClub(false)}
+        onConfirm={confirmarEliminacionClub}
+      />
+
+      <ClubFormModal
+        isOpen={editClubModalOpen}
+        initialClub={club}
+        onClose={() => setEditClubModalOpen(false)}
+        onSaved={(updated) => {
+          setClub(updated);
+        }}
+        onRequestDelete={() => {
+          setEditClubModalOpen(false);
+          setConfirmarEliminarClub(true);
+        }}
+      />
+
+      <LibroMesModal
+        isOpen={libroMesModalOpen}
+        idClub={club.idClub}
+        genero={{ id: club.idGenero ?? null, nombre: club.genero ?? null }}
+        currentLibroId={club.libroMes?.idLibro ?? null}
+        onClose={() => setLibroMesModalOpen(false)}
+        onSaved={async (updated) => {
+          setClub(updated);
+          if (updated.puedeVerContenidoInterno && updated.libroMes) {
+            await cargarResenas(updated.idClub);
+          } else {
+            setResenas([]);
+          }
+        }}
       />
     </div>
   );

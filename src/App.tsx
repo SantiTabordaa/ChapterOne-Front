@@ -17,6 +17,7 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ReadlistPage from "./pages/ReadlistPage";
 import PerfilPage from "./pages/PerfilPage";
 import UsuariosAdminPage from "./pages/UsuariosAdminPage";
+import ModeracionPage from "./pages/ModeracionPage";
 import {
   AdminRoute,
   GuestRoute,
@@ -74,6 +75,7 @@ function App() {
           <NavLink to="/clubes">Clubes</NavLink>
           {token && <NavLink to="/mi-lista">Mi Lista</NavLink>}
           {isAdmin && <NavLink to="/usuarios">Usuarios</NavLink>}
+          {isAdmin && <NavLink to="/moderacion">Moderación</NavLink>}
         </div>
 
         {token ? (
@@ -121,12 +123,12 @@ function App() {
         <Route path="/sagas" element={<SagasPage />} />
         <Route path="/clubes" element={<ClubesPage />} />
         <Route path="/clubes/:id" element={<ClubDetalle />} />
-
         <Route element={<ProtectedRoute />}>
           <Route path="/clubes/:id/solicitudes" element={<ClubSolicitudesPage />} />
           <Route path="/mi-lista" element={<ReadlistPage />} />
           <Route path="/perfil" element={<PerfilPage mode="view" />} />
           <Route path="/perfil/editar" element={<PerfilPage mode="edit" />} />
+          <Route path="/moderacion" element={<ModeracionPage />} />
         </Route>
 
         <Route element={<AdminRoute />}>
@@ -137,7 +139,6 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
-
         <Route path="/password-recovery" element={<PasswordRecoveryPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>

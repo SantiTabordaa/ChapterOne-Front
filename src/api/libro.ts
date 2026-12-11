@@ -9,6 +9,7 @@ import {
 
 export interface LibroFilters {
   generoId?: number | null;
+  genero?: string | null;
   q?: string;
 }
 
@@ -32,12 +33,23 @@ export async function fetchLibros(filters?: LibroFilters): Promise<Libro[]> {
   if (filters?.generoId != null && !Number.isNaN(filters.generoId)) {
     params.set("generoId", String(filters.generoId));
   }
+  const trimmedGenero = filters?.genero?.trim();
+  if (trimmedGenero) {
+    params.set("genero", trimmedGenero);
+  }
   const trimmedQ = filters?.q?.trim();
   if (trimmedQ) {
     params.set("q", trimmedQ);
   }
   const query = params.toString();
   return apiGet<Libro[]>(query ? `/libros?${query}` : `/libros`);
+}
+
+export async function fetchLibrosOrdenados(
+  filters?: LibroFilters,
+): Promise<Libro[]> {
+  const libros = await fetchLibros(filters);
+  return [...libros].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
 }
 
 export async function fetchLibrosRecomendados(

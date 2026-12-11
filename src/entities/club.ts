@@ -30,9 +30,14 @@ export interface LibroClubMes {
 
 export interface PosteoClubResumen {
   idPosteo: number;
+  idClub?: number | null;
+  nombreClub?: string | null;
   contenido: string;
   fechaHoraCreacion: string;
+  fechaModificado?: string | null;
   usuario?: UsuarioResumen | null;
+  denunciado?: boolean | null;
+  motivoDenuncia?: string | null;
 }
 
 export interface PerfilUsuarioClub {
@@ -54,6 +59,7 @@ export interface ClubDetalleDTO {
   idClub: number;
   nombreClub: string;
   descripcion?: string | null;
+  idGenero?: number | null;
   genero?: string | null;
   esPrivado: boolean;
   admin?: UsuarioResumen | null;
