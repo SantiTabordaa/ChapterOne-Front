@@ -7,3 +7,18 @@ export interface HistorialClub {
   libro?: Libro | null;
   mesAnio: string;
 }
+
+export interface HistorialClubDTO {
+  idHistorial: number;
+  idClub?: number | null;
+  nombreClub?: string | null;
+  idLibro?: number | null;
+  tituloLibro?: string | null;
+  mesAnio: string;
+}
+
+export interface HistorialClubInput {
+  idClub: number;
+  idLibro: number;
+  mesAnio: string;
+}
