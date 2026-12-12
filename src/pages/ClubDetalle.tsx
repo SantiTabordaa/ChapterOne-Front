@@ -239,12 +239,12 @@ export default function ClubDetalle() {
     } else {
       setResenas([]);
     }
-    if (actualizado.puedeVerContenidoInterno) {
+    if (actualizado.puedeVerContenidoInterno || actualizado.esMiembro || isAdminGlobal) {
       await cargarHistorial(idClub);
     } else {
       setHistorial([]);
     }
-  }, [cargarResenas, cargarHistorial]);
+  }, [cargarResenas, cargarHistorial, isAdminGlobal]);
 
   useEffect(() => {
     if (!id) return;

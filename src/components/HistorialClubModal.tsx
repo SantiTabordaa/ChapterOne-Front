@@ -6,13 +6,9 @@ import {
   crearHistorialClub,
 } from "../api/historialClub";
 import { fetchLibrosOrdenados } from "../api/libro";
+import type { GeneroClubRef } from "../entities/club";
 import type { HistorialClubDTO } from "../entities/historialClub";
 import type { Libro } from "../entities/libro";
-
-interface GeneroClubRef {
-  id?: number | null;
-  nombre?: string | null;
-}
 
 interface HistorialClubModalProps {
   isOpen: boolean;
@@ -62,7 +58,21 @@ export default function HistorialClubModal({
 
     fetchLibrosOrdenados(filters)
       .then((data) => {
-        if (active) setLibros(data);
+        if (!active) return;
+        if (
+          initialItem?.idLibro != null &&
+          !data.some((l) => l.idLibro === initialItem.idLibro)
+        ) {
+          setLibros([
+            {
+              idLibro: initialItem.idLibro,
+              titulo: initialItem.tituloLibro || `Libro #${initialItem.idLibro}`,
+            } as Libro,
+            ...data,
+          ]);
+        } else {
+          setLibros(data);
+        }
       })
       .catch((err) => {
         if (active) {

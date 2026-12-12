@@ -2,15 +2,11 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getCurrentMesAnio } from "../api/club";
 import { eliminarHistorialClub } from "../api/historialClub";
+import type { GeneroClubRef } from "../entities/club";
 import type { HistorialClubDTO } from "../entities/historialClub";
 import HistorialClubModal from "./HistorialClubModal";
 import { ConfirmModal } from "./ReportModal";
 import { TrashIcon } from "./UiIcons";
-
-interface GeneroClubRef {
-  id?: number | null;
-  nombre?: string | null;
-}
 
 interface ClubHistorialSectionProps {
   idClub: number;
@@ -74,6 +70,13 @@ export default function ClubHistorialSection({
     });
   }, [historial]);
 
+  const openModal = (item: HistorialClubDTO | null) => {
+    setEditingItem(item);
+    setActionError(null);
+    setActionSuccess(null);
+    setModalOpen(true);
+  };
+
   const handleConfirmDelete = async () => {
     if (!deletingItem) return;
     setDeleting(true);
@@ -107,12 +110,7 @@ export default function ClubHistorialSection({
           <button
             type="button"
             className="ghost club-historial-add-btn"
-            onClick={() => {
-              setEditingItem(null);
-              setActionError(null);
-              setActionSuccess(null);
-              setModalOpen(true);
-            }}
+            onClick={() => openModal(null)}
           >
             + Programar
           </button>
@@ -168,12 +166,7 @@ export default function ClubHistorialSection({
                       className="club-post-icon-btn"
                       aria-label={`Editar lectura de ${formatPeriodo(item.mesAnio)}`}
                       title="Editar lectura"
-                      onClick={() => {
-                        setEditingItem(item);
-                        setActionError(null);
-                        setActionSuccess(null);
-                        setModalOpen(true);
-                      }}
+                      onClick={() => openModal(item)}
                     >
                       <svg
                         viewBox="0 0 24 24"
