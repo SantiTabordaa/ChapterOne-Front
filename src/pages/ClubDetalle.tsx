@@ -1635,13 +1635,9 @@ export default function ClubDetalle() {
 
           {puedeVerContenido && (
             <ClubHistorialSection
-              idClub={club.idClub}
-              genero={{ id: club.idGenero ?? null, nombre: club.genero ?? null }}
               historial={historial}
               loading={cargandoHistorial}
               error={errorHistorial}
-              puedeGestionar={puedeGestionarClub}
-              onChanged={() => recargarClub(club.idClub)}
             />
           )}
         </aside>
