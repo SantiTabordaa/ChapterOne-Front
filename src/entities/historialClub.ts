@@ -16,9 +16,3 @@ export interface HistorialClubDTO {
   tituloLibro?: string | null;
   mesAnio: string;
 }
-
-export interface HistorialClubInput {
-  idClub: number;
-  idLibro: number;
-  mesAnio: string;
-}

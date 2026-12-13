@@ -3042,8 +3042,6 @@ a.ghost {
   gap: 4px;
   max-height: 360px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(139, 63, 31, 0.3) transparent;
 }
 
 .club-member-item {
@@ -3663,19 +3661,6 @@ a.ghost {
 }
 
 /* Club Historial de Lecturas */
-.club-historial-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.club-historial-add-btn {
-  padding: 6px 12px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
 .club-historial-list {
   list-style: none;
   margin: 0;
@@ -3685,6 +3670,10 @@ a.ghost {
   gap: 10px;
   max-height: 320px;
   overflow-y: auto;
+}
+
+.club-members-list,
+.club-historial-list {
   scrollbar-width: thin;
   scrollbar-color: rgba(139, 63, 31, 0.3) transparent;
 }
@@ -3756,11 +3745,4 @@ a.ghost {
 .club-historial-book:hover {
   color: var(--accent-dark);
   text-decoration: underline;
-}
-
-.club-historial-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
 }

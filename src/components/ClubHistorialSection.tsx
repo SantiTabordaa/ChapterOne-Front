@@ -9,11 +9,21 @@ interface ClubHistorialSectionProps {
   error: string | null;
 }
 
+interface Periodo {
+  year: number;
+  month: number;
+}
+
+function parsePeriodo(mesAnio: string): Periodo | null {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(mesAnio.trim());
+  if (!match) return null;
+  return { year: Number(match[1]), month: Number(match[2]) };
+}
+
 function formatPeriodo(mesAnio: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(mesAnio.trim());
-  if (!match) return mesAnio;
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, 1);
-  if (isNaN(date.getTime())) return mesAnio;
+  const periodo = parsePeriodo(mesAnio);
+  if (!periodo) return mesAnio;
+  const date = new Date(periodo.year, periodo.month - 1, 1);
   const text = date.toLocaleDateString("es-AR", {
     month: "long",
     year: "numeric",
@@ -21,16 +31,20 @@ function formatPeriodo(mesAnio: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function comparePeriodos(a: string, b: string): number {
+  const pa = parsePeriodo(a);
+  const pb = parsePeriodo(b);
+  if (!pa || !pb) return a.localeCompare(b);
+  return pa.year !== pb.year ? pa.year - pb.year : pa.month - pb.month;
+}
+
 function getEstadoPeriodo(
   mesAnio: string,
   mesActual: string,
 ): { label: string; className: string } {
-  if (mesAnio === mesActual) {
-    return { label: "Actual", className: "actual" };
-  }
-  if (mesAnio > mesActual) {
-    return { label: "Próximo", className: "proximo" };
-  }
+  const cmp = comparePeriodos(mesAnio, mesActual);
+  if (cmp === 0) return { label: "Actual", className: "actual" };
+  if (cmp > 0) return { label: "Próximo", className: "proximo" };
   return { label: "Anterior", className: "anterior" };
 }
 
@@ -43,7 +57,7 @@ export default function ClubHistorialSection({
 
   const sortedHistorial = useMemo(() => {
     return [...historial].sort((a, b) => {
-      const cmp = b.mesAnio.localeCompare(a.mesAnio);
+      const cmp = comparePeriodos(b.mesAnio, a.mesAnio);
       return cmp !== 0 ? cmp : b.idHistorial - a.idHistorial;
     });
   }, [historial]);
