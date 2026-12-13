@@ -5,6 +5,11 @@ import type { PosteoClub } from "./posteoClub";
 import type { Solicitud } from "./solicitud";
 import type { Usuario } from "./usuario";
 
+export interface GeneroClubRef {
+  id?: number | null;
+  nombre?: string | null;
+}
+
 export interface UsuarioResumen {
   idUsuario: number;
   nombre?: string | null;

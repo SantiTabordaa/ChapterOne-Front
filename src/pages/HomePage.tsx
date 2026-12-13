@@ -665,9 +665,7 @@ export default function HomePage() {
                           >
                             {eliminandoResenaId === resena.idResena
                               ? "Eliminando..."
-                              : esMia
-                                ? "Eliminar"
-                                : "Eliminar (Admin)"}
+                              : "Eliminar"}
                           </button>
                         )}
 

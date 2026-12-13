@@ -30,8 +30,10 @@ import {
   fetchMiSolicitudPorClub,
   fetchSolicitudesPendientesPorClub,
 } from "../api/solicitud";
+import { fetchHistorialPorClub } from "../api/historialClub";
 import { ConfirmModal, ReportModal } from "../components/ReportModal";
 import ClubFormModal from "../components/ClubFormModal";
+import ClubHistorialSection from "../components/ClubHistorialSection";
 import LibroMesModal from "../components/LibroMesModal";
 import { TrashIcon, UserAvatar } from "../components/UiIcons";
 import {
@@ -44,6 +46,7 @@ import type {
   MiembroClub,
   PosteoClubResumen,
 } from "../entities/club";
+import type { HistorialClubDTO } from "../entities/historialClub";
 import type { Resena } from "../entities/resena";
 import type { SolicitudClub } from "../entities/solicitud";
 
@@ -156,6 +159,9 @@ export default function ClubDetalle() {
   const [eliminandoMiembro, setEliminandoMiembro] = useState(false);
   const [mensajeMiembros, setMensajeMiembros] = useState<string | null>(null);
   const [errorMiembros, setErrorMiembros] = useState<string | null>(null);
+  const [historial, setHistorial] = useState<HistorialClubDTO[]>([]);
+  const [cargandoHistorial, setCargandoHistorial] = useState(false);
+  const [errorHistorial, setErrorHistorial] = useState<string | null>(null);
 
   const cargarResenas = useCallback(async (idClub: number) => {
     setCargandoResenas(true);
@@ -204,15 +210,51 @@ export default function ClubDetalle() {
     }
   }, []);
 
-  const recargarClub = useCallback(async (idClub: number) => {
-    const actualizado = await fetchClubById(idClub);
-    setClub(actualizado);
-    if (actualizado.puedeVerContenidoInterno && actualizado.libroMes) {
-      await cargarResenas(idClub);
-    } else {
-      setResenas([]);
+  const cargarHistorial = useCallback(async (idClub: number) => {
+    setCargandoHistorial(true);
+    setErrorHistorial(null);
+    try {
+      const lista = await fetchHistorialPorClub(idClub);
+      setHistorial(lista);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        setHistorial([]);
+      } else {
+        setErrorHistorial(
+          err instanceof Error
+            ? err.message
+            : "No se pudo cargar el historial de lecturas.",
+        );
+      }
+    } finally {
+      setCargandoHistorial(false);
     }
-  }, [cargarResenas]);
+  }, []);
+
+  const syncContenidoClub = useCallback(
+    async (clubData: ClubDetalleDTO) => {
+      setClub(clubData);
+      if (clubData.puedeVerContenidoInterno && clubData.libroMes) {
+        await cargarResenas(clubData.idClub);
+      } else {
+        setResenas([]);
+      }
+      if (clubData.puedeVerContenidoInterno) {
+        await cargarHistorial(clubData.idClub);
+      } else {
+        setHistorial([]);
+      }
+    },
+    [cargarResenas, cargarHistorial],
+  );
+
+  const recargarClub = useCallback(
+    async (idClub: number) => {
+      const actualizado = await fetchClubById(idClub);
+      await syncContenidoClub(actualizado);
+    },
+    [syncContenidoClub],
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -246,10 +288,7 @@ export default function ClubDetalle() {
     fetchClubById(idNum)
       .then((data) => {
         if (!active) return;
-        setClub(data);
-        if (data.puedeVerContenidoInterno && data.libroMes) {
-          void cargarResenas(idNum);
-        }
+        void syncContenidoClub(data);
       })
       .catch((err) => {
         if (active) {
@@ -263,7 +302,7 @@ export default function ClubDetalle() {
     return () => {
       active = false;
     };
-  }, [id, cargarResenas]);
+  }, [id, syncContenidoClub]);
 
   const esAdminDelClub = Boolean(
     isLoggedIn &&
@@ -1595,6 +1634,14 @@ export default function ClubDetalle() {
               </ul>
             )}
           </section>
+
+          {puedeVerContenido && (
+            <ClubHistorialSection
+              historial={historial}
+              loading={cargandoHistorial}
+              error={errorHistorial}
+            />
+          )}
         </aside>
       </div>
 
@@ -1688,14 +1735,7 @@ export default function ClubDetalle() {
         genero={{ id: club.idGenero ?? null, nombre: club.genero ?? null }}
         currentLibroId={club.libroMes?.idLibro ?? null}
         onClose={() => setLibroMesModalOpen(false)}
-        onSaved={async (updated) => {
-          setClub(updated);
-          if (updated.puedeVerContenidoInterno && updated.libroMes) {
-            await cargarResenas(updated.idClub);
-          } else {
-            setResenas([]);
-          }
-        }}
+        onSaved={syncContenidoClub}
       />
     </div>
   );

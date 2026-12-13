@@ -3659,3 +3659,90 @@ a.ghost {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Club Historial de Lecturas */
+.club-historial-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.club-members-list,
+.club-historial-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 63, 31, 0.3) transparent;
+}
+
+.club-historial-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(100, 70, 40, 0.1);
+}
+
+.club-historial-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.club-historial-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.club-historial-period {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.club-historial-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.club-historial-badge.actual {
+  background: rgba(199, 105, 60, 0.16);
+  color: var(--accent-dark);
+}
+
+.club-historial-badge.proximo {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.club-historial-badge.anterior {
+  background: rgba(94, 84, 75, 0.12);
+  color: var(--muted);
+}
+
+.club-historial-book {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.club-historial-book:hover {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}

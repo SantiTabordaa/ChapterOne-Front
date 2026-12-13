@@ -6,13 +6,8 @@ import {
   getCurrentMesAnio,
 } from "../api/club";
 import { fetchLibrosOrdenados } from "../api/libro";
-import type { ClubDetalleDTO } from "../entities/club";
+import type { ClubDetalleDTO, GeneroClubRef } from "../entities/club";
 import type { Libro } from "../entities/libro";
-
-interface GeneroClubRef {
-  id?: number | null;
-  nombre?: string | null;
-}
 
 interface LibroMesModalProps {
   isOpen: boolean;

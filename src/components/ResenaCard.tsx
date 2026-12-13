@@ -164,7 +164,7 @@ export function ResenaCard({
               onClick={() => onEliminar(resena.idResena, esMia)}
               disabled={deshabilitarAcciones}
             >
-              {esMia ? "Eliminar" : "Eliminar (Administrador)"}
+              Eliminar
             </button>
           )}
 
